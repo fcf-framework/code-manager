@@ -93,6 +93,9 @@ def chatLoop(objects):
             objects.output.print("")
 
             userInput = objects.editor.read()
+            if objects.editor.quit():
+                objects.output.printUserExit(True)
+                break;
 
             appendState = objects.handler.appendSelf({"role": "user", "content": userInput})
 
