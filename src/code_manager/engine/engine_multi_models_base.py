@@ -2,8 +2,9 @@ import requests
 from ..debug import log
 
 class EngineMultiModelsBase:
-    def __init__(self, objects, hostParamName, keyParamName, modelsParamName, chatParamName):
+    def __init__(self, objects, storage, hostParamName, keyParamName, modelsParamName, chatParamName):
         self._objects = objects
+        self._storage = storage
         self._hostParamName = hostParamName
         self._keyParamName = keyParamName
         self._modelsParamName = modelsParamName
@@ -86,7 +87,7 @@ class EngineMultiModelsBase:
 
 
         host = self._objects.options.client[self._hostParamName]
-        userInput = self._objects.editor.simpleRead(host)
+        userInput = self._objects.editor.simpleReadWithHistory(self._storage, host)
         items = userInput.split("#")
 
         self._objects.options.client[self._hostParamName] = items[0].strip()

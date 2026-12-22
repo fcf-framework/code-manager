@@ -5,12 +5,23 @@ import time
 import json
 
 from .engine_multi_models_base import EngineMultiModelsBase
+from .. import input_history
 from ..query import joinUrl
 from ..debug import log
 
 class EngineOllama(EngineMultiModelsBase):
     def __init__(self, objects):
-        super().__init__(objects, "ollama_host", "ollama_key", "ollama_models_query_suffix", "ollama_chat_query_suffix")
+        customHistory = input_history.InputHistory(objects, "ollama_connection_storage")
+        try:
+            customHistory.initialize()
+        except Exception as e:
+            objects.output.firstLineError("Error initializing command history: ${{1}}$", e)
+            objects.output.error("")
+            if objects.options.traceError:
+                traceback.print_exc()
+
+        super().__init__(objects, customHistory, "ollama_host", "ollama_key", "ollama_models_query_suffix", "ollama_chat_query_suffix")
+
 
     def start(self, data = None):
         self.showUrlSelectDialog(data)

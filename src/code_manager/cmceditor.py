@@ -1,4 +1,5 @@
 from . import ceditor
+from .debug import log
 
 class CMCHistoryEditor:
     def __init__(self, objects, history, content, position, title, nextMode):
@@ -136,8 +137,10 @@ class CMCHistoryEditor:
 
     def _prefix(self):
         prefix = self._objects.output.getDecorLine() + "\n"
-
-        prefix += self._objects.output.getDecorLine(f"{self._title}", 1, True)+"\n"
+        if self._title != "":
+            prefix += self._objects.output.getDecorLine(f"{self._title}", 1, True)+"\n"
+        else:
+            prefix += self._objects.output.getDecorLine(f"Saved items", 1, True)+"\n"
         prefix += self._objects.output.getDecorLine() + "\n"
 
 
@@ -188,12 +191,13 @@ class CMCEditor:
 
         self._objects       = objects
         self._history       = history
-        self._customHistory  = customHistory
+        self._customHistory = customHistory
+        self._singleHistory = None
         self._historyIndex  = -1
         self._currentBuffer = ""
         self._historyMode   = ""
 
-        self._simpleMode = False
+        self._savingHistoryEnable = False
 
         self._simplePrefix  = objects.output.getDecorLine() + "\n" +\
                               objects.output.getDecorLine("Input <ESC - exit, Alt+Enter/Alt+Space/Ctrl+Space - Enter> ", 0, False, " ", objects.output.lineLength()-1) + ": "
@@ -212,7 +216,8 @@ class CMCEditor:
         return self._editor.graySection()
 
     def read(self, content = ""):
-        self._simpleMode = False
+        self._savingHistoryEnable = True
+        self._singleHistory = None
         options = self._editor.options()
         options.prefix  = self._prefix
         self._editor.options(options)
@@ -220,12 +225,25 @@ class CMCEditor:
         return self._editor.read()
 
     def simpleRead(self, content = ""):
-        self._simpleMode = True
+        self._savingHistoryEnable = False
+        self._singleHistory = None
         options = self._editor.options()
         options.prefix  = self._simplePrefix
         self._editor.options(options)
         self._editor.content(content)
         return self._editor.read()
+
+    def simpleReadWithHistory(self, history, content):
+        self._savingHistoryEnable = True
+        self._singleHistory       = history
+        options = self._editor.options()
+        options.prefix  = self._prefix
+        self._editor.options(options)
+        self._editor.content(content)
+        result = self._editor.read()
+        self._singleHistory = None
+        return result
+
 
     def quit(self, quitFlag = None):
         if quitFlag is not None:
@@ -286,10 +304,26 @@ class CMCEditor:
         if not exitKey.isEmpty():
             self._onKey(editor, exitKey)
 
+    def _openSingleHistory(self):
+        subeditor = CMCHistoryEditor(self._objects, self._singleHistory, self._editor.content(), self._editor.position(), "", "")
+
+        outputSession = CMCEditor.OutputSession(self._editor)
+        with outputSession:
+            subeditor.read()
+            outputSession.content  = subeditor.content()
+            outputSession.position = subeditor.position()
+
+        exitKey = subeditor.exitKey()
+        if not exitKey.isEmpty():
+            self._onKey(editor, exitKey)
+
 
     def _onKey(self, editor, key):
-        if (key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"])) and not self._simpleMode:
-            self._openHistory()
+        if (key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"])) and self._savingHistoryEnable:
+            if self._singleHistory is None:
+                self._openHistory()
+            else:
+                self._openSingleHistory()
             return False
 
         if key.isKeys(["Alt", "s"]) or key.isKeys(["Ctrl", "s"]):
@@ -330,11 +364,15 @@ class CMCEditor:
             self._editor.redrawFromCurrentCursor()
             return
 
+        storage = self._customHistory
+        if self._singleHistory is not None:
+            storage = self._singleHistory
+
         customHistoryItem = {"content": originContent, "name": customHistoryItemName}
-        self._customHistory.saveHistory([ {"content": originContent, "name": customHistoryItemName} ], True)
-        customHistoryList = self._customHistory.getHistory()
+        storage.saveHistory([ {"content": originContent, "name": customHistoryItemName} ], True)
+        customHistoryList = storage.getHistory()
         customHistoryList.append(customHistoryItem)
-        self._customHistory.setHistory(customHistoryList)
+        storage.setHistory(customHistoryList)
 
         self._objects.output.print("")
         self._objects.output.writeDecorLine("", 1, True, "-")
@@ -345,7 +383,7 @@ class CMCEditor:
 
 
     def _saveDefaultHistory(self):
-        if self._simpleMode:
+        if not self._savingHistoryEnable:
             return
 
         historyList = self._history.getHistory();
