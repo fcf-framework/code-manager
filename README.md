@@ -61,28 +61,6 @@ Change the engine in the dialog: `[[client --select-engine/]]`
 
 ---
 
-## Hotkeys
-
-### Main input mode
-
-| Key | Action |
-|-----|--------|
-| `Alt+Enter` / `Alt+Space` / `Ctrl+Space` | Send the request |
-| `Esc` | Exit the application |
-| `Alt+Up` / `Alt+Down` | Open the personal command buffer |
-| `Ctrl+Up` / `Ctrl+Down` | Open the session history |
-| `Alt+s` | Save the current input to the personal buffer |
-
-### In the history/command buffer
-
-| Key | Action |
-|-----|--------|
-| `Alt+Enter` / `Alt+Space` / `Ctrl+Space` | Confirm the selection |
-| `Esc` | Return to input |
-| `Alt+Left` / `Alt+Right` | Switch between History and Storage |
-| `Alt+Del` / `Ctrl+Del` | Delete an item from the buffer |
-
----
 
 ## Tags — the main working tool
 
