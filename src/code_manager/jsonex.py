@@ -10,7 +10,7 @@ class JsonParser:
         self._current_line = 0
         self._output = output
 
-    def parse(self, text: str, comments: bool = True) -> dict | list:
+    def parse(self, text: str, comments: bool = True):
         if comments:
             text = self._removeComments(text)
         try:
@@ -18,7 +18,7 @@ class JsonParser:
         except _json.JSONDecodeError as e:
             raise ValueError( self._output.format( "Ошибка парсинга JSON: ${{1}}$", e) )
 
-    def parseFile(self, filepath: str) -> dict | list:
+    def parseFile(self, filepath: str):
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
 
