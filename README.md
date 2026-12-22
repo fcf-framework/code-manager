@@ -47,28 +47,6 @@ code-manager --help
 
 ---
 
-## Configuration
-
-The `.code-manager.conf` file (JSON with comment support) is looked up in two places:
-1. `~/.code-manager.conf` — global
-2. `.code-manager.conf` in the current directory — local (takes priority)
-
-It is created automatically on first run.
-
-```jsonc
-{
-  "model": "qwen3",
-  "host": "http://localhost:11434",
-  "client": {
-    "temperature": 0.1,
-    "num_ctx": 8192,
-    "num_predict": -1,
-    "think": false
-  }
-}
-```
-
----
 
 ## Engines
 
