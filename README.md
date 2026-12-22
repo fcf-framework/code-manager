@@ -35,9 +35,6 @@ pip install requests tiktoken pyte
 ```bash
 code-manager                        # run in the current directory
 code-manager -d /path/to/project    # specify the working directory
-code-manager -m qwen3               # select a model right away
-code-manager --client-think false   # disable thinking mode
-code-manager --trace-error          # show full error traces
 ```
 
 All parameters:
