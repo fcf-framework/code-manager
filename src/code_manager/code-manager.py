@@ -31,7 +31,7 @@ from code_manager.objects import Objects
 from code_manager import file_operations
 from code_manager import command_parser
 from code_manager import options
-from code_manager.engines import Engines
+from code_manager.engine.engines import Engines
 from code_manager import Output
 from code_manager import ceditor
 from code_manager import cmceditor

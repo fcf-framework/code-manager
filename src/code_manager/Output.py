@@ -1,4 +1,6 @@
 import unittest
+import datetime
+
 
 class Output:
     def print(self, message, *args):
@@ -44,6 +46,21 @@ class Output:
         return self._format(message, args)
     def format(self, message, *args):
         return self._format(message, args)
+
+    def friendlySize(self, size):
+        size = int(size)
+        size //= 1000000
+        if size >= 1000:
+            ssize = str(round(size/1000, 1)) +"G"
+        else:
+            ssize = str(size) +"M"
+        return ssize
+
+    def friendlyDate(self, date):
+        dateVar = datetime.datetime.fromisoformat(date)
+        return dateVar.strftime("%d.%m.%Y %H:%M:%S")
+
+
     def _format(self, message, args):
         result = ""
         if not message:

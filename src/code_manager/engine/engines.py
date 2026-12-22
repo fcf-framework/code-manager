@@ -1,12 +1,12 @@
-from .engine_ollama     import EngineOllama
-from .engine_llama_port import EngineLlamaPort
+from .engine_ollama import EngineOllama
+from .engine_llama  import EngineLlama
 
 class Engines:
     def __init__(self, objects):
         self.objects = objects
         self._engines = {}
         self._engines["ollama"]     = EngineOllama
-        self._engines["llama_port"] = EngineLlamaPort
+        self._engines["llama_port"] = EngineLlama
         self._engine = None
 
     def engines(self):

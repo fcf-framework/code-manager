@@ -1,0 +1,85 @@
+import re
+import requests
+import datetime
+import time
+import json
+
+from .engine_multi_models_base import EngineMultiModelsBase
+from ..debug import log
+
+class EngineOllama(EngineMultiModelsBase):
+    def __init__(self, objects):
+        super().__init__(objects, "ollama_host", "ollama_key")
+
+    def start(self, data = None):
+        self.showUrlSelectDialog(data)
+        self.showModelSelectDialog(data)
+
+    def stop(self):
+        pass
+
+    def request(self):
+        payload = {
+            "model": self._objects.options.model,
+            "messages": self._objects.handler.history,
+            "stream": True,
+            "think": self._objects.options.client["think"],
+            "options": {
+            }
+        }
+
+        if self._objects.options.client["temperature"] != None:
+            payload["options"]["temperature"] = self._objects.options.client["temperature"]
+        if self._objects.options.client["num_ctx"] != None:
+            payload["options"]["num_ctx"] = self._objects.options.client["num_ctx"]
+        if self._objects.options.client["num_predict"] != None:
+            payload["options"]["num_predict"] = self._objects.options.client["num_predict"]
+        if self._objects.options.client["num_gpu"] != None:
+            payload["options"]["num_gpu"] = self._objects.options.client["num_gpu"]
+        if self._objects.options.client["num_thread"] != None:
+            payload["options"]["num_thread"] = self._objects.options.client["num_thread"]
+        if self._objects.options.client["think"] != None:
+            payload["options"]["think"] = self._objects.options.client["think"]
+        if self._objects.options.client["draft_num_predict"] != None:
+            payload["options"]["draft_num_predict"] = self._objects.options.client["draft_num_predict"]
+        if self._objects.options.client["mmap"] != None:
+            payload["options"]["use_mmap"] = self._objects.options.client["mmap"]
+        if self._objects.options.client["flash_attention"] != None:
+            payload["options"]["flash_attention"] = self._objects.options.client["flash_attention"]
+
+        print(f"Current time: {str(datetime.datetime.now())}");
+        print(payload["options"]);
+
+        return self.query(self._objects.options.client["ollama_host"] + "/api/chat", payload, True, True)
+
+    def chunk(self, chunk):
+        data = json.loads(chunk.decode('utf-8'))
+        return data
+
+    def modelList(self, data = None):
+        output  = ""
+        url     = self._objects.options.client["ollama_host"]  + "/api/tags"
+        try:
+            responce = self.query(url, {}, False, False)
+            if responce.status_code != 200:
+                raise Exception(self._objects.output.format("Wrong responce code ${{1}}$", responce.status_code))
+            responceModels = responce.json().get("models")
+        except Exception as e:
+            raise Exception( self._objects.output.format("Failed to toget info from url (${{1}}$): ${{2}}$", url, e) )
+
+        if not isinstance(responceModels, list) or len(responceModels) == 0:
+            raise Exception("Failed to get the list of available models. Start ollama and pull the models")
+
+        models = []
+        for model in responceModels:
+            models.append({
+                "full-name": model["name"],
+                "name":      model["name"].split(":")[0],
+                "suffix":    model["name"].split(":")[1] if len(model["name"].split(":")) > 1 else "",
+                "id":        model["digest"],
+                "size":      model["size"],
+                "modified":  model["modified_at"]
+                })
+        return models
+
+
