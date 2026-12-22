@@ -34,7 +34,6 @@ pip install requests tiktoken pyte
 
 ```bash
 code-manager                        # run in the current directory
-code-manager -d /path/to/project    # specify the working directory
 ```
 
 All parameters:
