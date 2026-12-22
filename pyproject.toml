@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "code-manager"
+version = "1.0.0"
+description = "CLI tool neural network client for code management"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [
+    { name = "VladimirMarkin", email = "v.o.markin221@gmail.com" },
+]
+readme = "README.md"
+requires-python = ">=3.6"
+dependencies = [
+  "requests",
+  "tiktoken",
+  "pyte"
+]
+
+[project.urls]
+Homepage = "https://github.com/fcf-framework/code-manager"
+Repository = "https://github.com/fcf-framework/code-manager.git"
+
+[project.scripts]
+code-manager = "code_manager:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/code_manager"]
+
