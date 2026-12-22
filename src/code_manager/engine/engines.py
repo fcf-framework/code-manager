@@ -6,11 +6,11 @@ class Engines:
         self.objects = objects
         self._engines = {}
         self._engines["ollama"]     = EngineOllama
-        self._engines["llama_port"] = EngineLlama
+        self._engines["llama"] = EngineLlama
         self._engine = None
 
     def engines(self):
-        return [["ollama", "ollama"], ["llama_port", "llama"]];
+        return [["ollama", "ollama"], ["llama", "llama (OpenAI)"]];
 
     def setCurrent(self, engine):
         engines = self.engines()

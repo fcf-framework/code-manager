@@ -107,7 +107,7 @@ class EngineLlama(EngineMultiModelsBase):
             raise Exception( self._objects.output.format("Failed to toget info from url (${{1}}$): ${{2}}$", url, e) )
 
         if not isinstance(responceModels, list) or len(responceModels) == 0:
-            raise Exception(self._objects.output.format("Failed to get the list of available models. Start ollama and pull the models. Responce: ${{1}}$", responce.json()))
+            raise Exception(self._objects.output.format("Failed to get the list of available models. Start ollama and pull the models."))
 
         models = []
 
