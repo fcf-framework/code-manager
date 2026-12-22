@@ -19,7 +19,7 @@ class CMCHistoryEditor:
         self._objects       = objects
         self._prefixSuffix  = objects.output.getDecorLine(f"Input <Alt+Left/Ctrl+Left/Alt+Right/Ctrl+Right    - Source", 0, False, " ", objects.output.lineLength()-3) + ">\n"
         self._prefixSuffix += objects.output.getDecorLine(f"      <Alt+Del/Ctrl+Del                           - Delete", 0, False, " ", objects.output.lineLength()-3) + ">\n"
-        self._prefixSuffix += objects.output.getDecorLine(f"      <ESC - Back, Alt+Enter/Alt+Space/Ctrl+Space - Input", 0, False, " ", objects.output.lineLength()-3) + "> : "
+        self._prefixSuffix += objects.output.getDecorLine(f"      <ESC - Back, Alt+Enter/Alt+Space/Ctrl+Space - Enter", 0, False, " ", objects.output.lineLength()-3) + "> : "
         self._index         = -1
         self._history       = history
         self._originContent = content
@@ -210,11 +210,11 @@ class CMCEditor:
         self._simpleMode = False
 
         self._simplePrefix  = objects.output.getDecorLine() + "\n" +\
-                              objects.output.getDecorLine("Input <ESC - exit, Alt+Enter/Alt+Space/Ctrl+Space - input> ", 0, False, " ", objects.output.lineLength()-1) + ": "
+                              objects.output.getDecorLine("Input <ESC - exit, Alt+Enter/Alt+Space/Ctrl+Space - Enter> ", 0, False, " ", objects.output.lineLength()-1) + ": "
         self._prefix        = objects.output.getDecorLine() + "\n" +\
-                              objects.output.getDecorLine("Input <Alt+Up/Alt+Down - custom, Alt+s - custom save", 0, False, " ", objects.output.lineLength()-3) + ">\n" + \
-                              objects.output.getDecorLine("      <Ctrl+Up/Ctrl+Down - history", 0, False, " ", objects.output.lineLength()-3) + ">\n" + \
-                              objects.output.getDecorLine("      <ESC - exit, Alt+Enter/Alt+Space/Ctrl+Space - input", 0, False, " ", objects.output.lineLength()-3) + "> : "
+                              objects.output.getDecorLine("Input <Alt+s/Ctrl+s                     - Save command", 0, False, " ", objects.output.lineLength()-3) + ">\n" + \
+                              objects.output.getDecorLine("      <Ctrl+Up/Ctrl+Down                - Command storage", 0, False, " ", objects.output.lineLength()-3) + ">\n" + \
+                              objects.output.getDecorLine("      <ESC - Exit, Alt+Enter/Alt+Space/Ctrl+Space - Enter", 0, False, " ", objects.output.lineLength()-3) + "> : "
         self._customPefix   = "Input <ESC - exit, Alt+Enter/Alt+Space/Ctrl+Space - input> : "
 
         self._editor = ceditor.CEditor()
@@ -306,7 +306,7 @@ class CMCEditor:
             self._openHistory()
             return False
 
-        if key.isKeys(["Alt", "s"]):
+        if key.isKeys(["Alt", "s"]) or key.isKeys(["Ctrl", "s"]):
             self._saveCustomHistory()
             return False
 
