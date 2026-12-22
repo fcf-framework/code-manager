@@ -46,7 +46,7 @@ code-manager --help
 
 ## Engines
 
-Select an engine on first run:
+Select an engine:
 
 | Engine | Description |
 |--------|-------------|
