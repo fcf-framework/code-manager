@@ -12,8 +12,8 @@ class EngineOllama:
         self._objects = objects
 
     def start(self, data = None):
-        self._selectModel(data)
         self._selectUrl(data)
+        self._selectModel(data)
 
     def stop(self):
         pass
@@ -28,9 +28,6 @@ class EngineOllama:
             }
         }
 
-        headers = {}
-        if self._objects.options.client["ollama_key"] != None:
-            headers["Authorization"] = "Bearer " + self._objects.options.client["ollama_key"]
 
         if self._objects.options.client["temperature"] != None:
             payload["options"]["temperature"] = self._objects.options.client["temperature"]
@@ -54,12 +51,20 @@ class EngineOllama:
         print(f"Current time: {str(datetime.datetime.now())}");
         print(payload["options"]);
 
-        return requests.post(self._objects.options.client["ollama_host"] + "/api/chat", json=payload, stream=True, headers=headers, timeout=(10*60*60, 10*60*60))
+        return self._request(self._objects.options.client["ollama_host"] + "/api/chat", payload, True, True)
 
     def chunk(self, chunk):
         data = json.loads(chunk.decode('utf-8'))
         return data
 
+    def _request(self, url, jsonData, stream, postMode):
+        headers = {}
+        if self._objects.options.client["ollama_key"] != None:
+            headers["Authorization"] = "Bearer " + self._objects.options.client["ollama_key"]
+        if postMode:
+            return requests.post(url, json=jsonData, stream=stream, headers=headers, timeout=(10*60*60, 10*60*60))
+        else:
+            return requests.get(url, stream=stream, headers=headers, timeout=(10*60*60, 10*60*60))
 
     def _listModels(self, data = None):
         models = self._getListModel(data)
@@ -77,52 +82,29 @@ class EngineOllama:
         self._printModels(models, modelIndex)
 
     def _getListModel(self, data = None):
-        output = ""
-        command = ["ollama", "list"]
+        output  = ""
+        url     = self._objects.options.client["ollama_host"]  + "/api/tags"
         try:
-            procResult = subprocess.run(command, capture_output=True, text=True)
-            output += procResult.stdout
+            responce = self._request(url, {}, False, False)
+            if responce.status_code != 200:
+                raise Exception(self._objects.output.format("Wrong responce code ${{1}}$", responce.status_code))
+            responceModels = responce.json().get("models")
         except Exception as e:
-            scommand = " ".join(command)
-            raise Exception( self._objects.output.format("Failed to execute the command (${{1}}$): ${{2}}$", scommand, e) )
+            raise Exception( self._objects.output.format("Failed to toget info from url (${{1}}$): ${{2}}$", url, e) )
 
-        lines = output.splitlines()
-
-        if len(lines) == 0:
+        if not isinstance(responceModels, list) or len(responceModels) == 0:
             raise Exception("Failed to get the list of available models. Start ollama and pull the models")
 
-        header = lines.pop(0)
-
-        headerItems = re.findall(r"([\S]+[\s]+)", header)
         models = []
-        for line in lines:
-            line = line.strip()
-            if len(line):
-                pos         = 0
-                end         = len(headerItems[0])
-                modelName   = line[pos:end].strip()
-                pos         = end
-
-                end     += len(headerItems[1])
-                modelId = line[pos:end].strip()
-                pos     = end
-
-                end     += len(headerItems[2])
-                modelSize = line[pos:end].strip()
-                pos     = end
-
-                end     += len(headerItems[3])
-                modelModified = line[pos:end].strip()
-                pos     = end
-
-                models.append({
-                    "full-name": modelName,
-                    "name":      modelName.split(":")[0],
-                    "suffix":    modelName.split(":")[1] if len(modelName.split(":")) > 1 else "",
-                    "id":        modelId,
-                    "size":      modelSize,
-                    "modified":  modelModified
-                    })
+        for model in responceModels:
+            models.append({
+                "full-name": model["name"],
+                "name":      model["name"].split(":")[0],
+                "suffix":    model["name"].split(":")[1] if len(model["name"].split(":")) > 1 else "",
+                "id":        model["digest"],
+                "size":      model["size"],
+                "modified":  model["modified_at"]
+                })
         return models
 
     def _printModels(self, models, modelIndex = -1):
@@ -138,9 +120,9 @@ class EngineOllama:
             c += 1
             columns[c] = max(len(model["suffix"]) + reserve, columns[c])
             c += 1
-            columns[c] = max(len(model["size"]) + reserve, columns[c])
+            columns[c] = max(len(self._friendlySize(model["size"])) + reserve, columns[c])
             c += 1
-            columns[c] = max(len(model["modified"]) + reserve, columns[c])
+            columns[c] = max(len(self._friendlyDate(model["modified"])) + reserve, columns[c])
             counter += 1
         counter = 1
         self._objects.output.print("List of available models:")
@@ -154,11 +136,23 @@ class EngineOllama:
                     str(counter).ljust(columns[1]) +
                     model["name"].ljust(columns[2]) +
                     model["suffix"].ljust(columns[3]) +
-                    model["size"].ljust(columns[4]) +
-                    model["modified"].ljust(columns[5])
+                    self._friendlySize(model["size"]).ljust(columns[4]) +
+                    self._friendlyDate(model["modified"]).ljust(columns[5])
                     )
             counter += 1
         self._objects.output.print("")
+
+    def _friendlySize(self, size):
+        size //= 1000000
+        if size >= 1000:
+            ssize = str(round(size/1000, 1)) +"G"
+        else:
+            ssize = str(size) +"M"
+        return ssize
+
+    def _friendlyDate(self, date):
+        dateVar = datetime.datetime.fromisoformat(date)
+        return dateVar.strftime("%d.%m.%Y %H:%M:%S")
 
     def _inputDialogSelectModel(self, models, modelIndex = -1):
         self._printModels(models, modelIndex)
@@ -217,6 +211,8 @@ class EngineOllama:
         self._objects.output.print("")
 
         self._inputDialogSelectModel(models, modelIndex)
+
+        self._objects.output.print("")
 
 
     def _selectUrl(self, data = None):
