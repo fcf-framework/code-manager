@@ -1,10 +1,13 @@
 import requests
+from ..debug import log
 
 class EngineMultiModelsBase:
-    def __init__(self, objects, hostParamName, keyParamName):
+    def __init__(self, objects, hostParamName, keyParamName, modelsParamName, chatParamName):
         self._objects = objects
         self._hostParamName = hostParamName
         self._keyParamName = keyParamName
+        self._modelsParamName = modelsParamName
+        self._chatParamName = chatParamName
 
     def query(self, url, jsonData, stream, postMode):
         headers = {}
@@ -71,16 +74,36 @@ class EngineMultiModelsBase:
     def showUrlSelectDialog(self, data = None):
         self._objects.output.writeDecorLine()
         self._objects.output.writeDecorLine("Enter the connection url")
-        self._objects.output.writeDecorLine("The API key is specified after #")
-        self._objects.output.writeDecorLine("Example: http://localhost:11434#MY_API_KEY")
+        self._objects.output.writeDecorLine("All parameters are specified after #")
+        self._objects.output.writeDecorLine("in the format name=value")
+        self._objects.output.writeDecorLine("Parameters are optional")
+        self._objects.output.writeDecorLine(" key=<MY_API_KEY> - API key", 1, False)
+        self._objects.output.writeDecorLine(" models_suffix=<URL_SUFFIX> - suffix for query get models", 1, False)
+        self._objects.output.writeDecorLine(" chat_suffix=<URL_SUFFIX> - url suffix for query chat", 1, False)
+        self._objects.output.writeDecorLine(" Examples:", 1, False)
+        self._objects.output.writeDecorLine("   http://localhost:11434", 1, False)
+        self._objects.output.writeDecorLine("   http://localhost:11434#key=KEY#chat_suffix=/api/chat", 1, False)
+
 
         host = self._objects.options.client[self._hostParamName]
         userInput = self._objects.editor.simpleRead(host)
         items = userInput.split("#")
 
-        self._objects.options.client[self._hostParamName] = items[0]
-        if len(items) > 1:
-            self._objects.options.client[self._keyParamName] = items[1]
+        self._objects.options.client[self._hostParamName] = items[0].strip()
+        for item in items[1:]:
+            item = item.strip()
+            if item == "":
+                continue
+            parts = item.split("=", 1)
+            name = parts[0].strip()
+            value = parts[1].strip() if len(parts) > 1 else ""
+
+            if name == "key":
+                self._objects.options.client[self._keyParamName] = value
+            elif name == "models_suffix":
+                self._objects.options.client[self._modelsParamName] = value
+            elif name == "chat_suffix":
+                self._objects.options.client[self._chatParamName] = value
 
         self._objects.output.print("")
 

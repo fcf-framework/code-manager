@@ -3,17 +3,22 @@ import time
 import json
 
 from .engine_multi_models_base import EngineMultiModelsBase
+from ..query import joinUrl
 from ..debug import log
 
 class EngineLlama(EngineMultiModelsBase):
     def __init__(self, objects):
-        super().__init__(objects, "llama_host", "llama_key")
+        super().__init__(objects, "llama_host", "llama_key", "llama_models_query_suffix", "llama_chat_query_suffix")
     def start(self, data = None):
         self.showUrlSelectDialog(data)
         self.showModelSelectDialog(data)
     def stop(self):
         pass
     def request(self):
+        suffix  = self._objects.options.client["llama_chat_query_suffix"]
+        url     = joinUrl(self._objects.options.client["llama_host"], suffix)
+        version = 4 if "v4" in url.split("?")[0].split("/") else 1
+
         payload = {
             "messages": self._objects.handler.history,
             "stream": True,
@@ -25,7 +30,11 @@ class EngineLlama(EngineMultiModelsBase):
         if self._objects.options.client["num_predict"] != None and self._objects.options.client["num_predict"] > 0:
             payload["max_tokens"] = self._objects.options.client["num_predict"]
         if self._objects.options.client["think"] != None:
-            payload["chat_template_kwargs"]["enable_thinking"] = self._objects.options.client["think"]
+            if version < 4:
+                payload["chat_template_kwargs"]["enable_thinking"] = self._objects.options.client["think"]
+            else:
+                payload["thinking"] = {}
+                payload["thinking"]["type"] = "enabled" if self._objects.options.client["think"] else "disabled"
         if self._objects.options.model != None and len(self._objects.options.model):
             payload["model"] = self._objects.options.model
 
@@ -34,7 +43,7 @@ class EngineLlama(EngineMultiModelsBase):
         del printPayload["messages"]
         print(printPayload);
 
-        return self.query(self._objects.options.client["llama_host"] + "/v1/chat/completions", payload, True, True)
+        return self.query(url, payload, True, True)
 
     def chunk(self, chunk):
         if not chunk:
@@ -87,8 +96,10 @@ class EngineLlama(EngineMultiModelsBase):
         }
 
     def modelList(self, data = None):
-        output  = ""
-        url     = self._objects.options.client["llama_host"]  + "/v1/models"
+        suffix  = self._objects.options.client["llama_models_query_suffix"]
+        url     = joinUrl(self._objects.options.client["llama_host"], suffix)
+        version = 4 if "v4" in url.split("?")[0].split("/") else 1
+
         try:
             responce = self.query(url, {}, False, False)
             if responce.status_code != 200:
@@ -100,22 +111,23 @@ class EngineLlama(EngineMultiModelsBase):
                 if isinstance(data, list):
                     responceModels = []
                     for item in data:
-                        if "name" in item:
+                        if ("name" in item and len(item["name"])) or ("id" in item and len(item["id"])):
                             responceModels.append(item)
 
         except Exception as e:
             raise Exception( self._objects.output.format("Failed to toget info from url (${{1}}$): ${{2}}$", url, e) )
 
         if not isinstance(responceModels, list) or len(responceModels) == 0:
-            raise Exception(self._objects.output.format("Failed to get the list of available models. Start ollama and pull the models."))
+            raise Exception(self._objects.output.format("Failed to get the list of available models. Start ollama and pull the models. Responce: {${{1}}$}", jsonData))
 
         models = []
 
         for model in responceModels:
+            name = model["id"] if "id" in model and len(model["id"]) else model["name"]
             models.append({
-                "full-name": model["name"],
-                "name":      model["name"].split(":")[0],
-                "suffix":    model["name"].split(":")[1] if len(model["name"].split(":")) > 1 else "",
+                "full-name": name,
+                "name":      name.split(":")[0],
+                "suffix":    name.split(":")[1] if len(name.split(":")) > 1 else "",
                 "id":        model["digest"] if "digest" in model else "",
                 "size":      model["size"] if "size" in model else "",
                 "modified":  model["modified_at"] if "modified_at" in model else "",

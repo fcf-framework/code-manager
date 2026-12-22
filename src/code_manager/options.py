@@ -30,6 +30,16 @@ class Options:
                     "type":      "empty|string",
                     "default":   None,
                 },
+                "client.llama_models_query_suffix": {
+                    "help":     "url suffix for query get models",
+                    "type":      "string",
+                    "default":   "v1/models",
+                },
+                "client.llama_chat_query_suffix": {
+                    "help":     "url suffix for qiery chat query",
+                    "type":      "string",
+                    "default":   "v1/chat/completions",
+                },
                 "client.ollama_host": {
                     "help":      "ollama host",
                     "type":      "string",
@@ -39,6 +49,16 @@ class Options:
                     "help":     "ollama key",
                     "type":      "empty|string",
                     "default":   None,
+                },
+                "client.ollama_models_query_suffix": {
+                    "help":     "url suffix for query get models",
+                    "type":      "string",
+                    "default":   "/api/tags",
+                },
+                "client.ollama_chat_query_suffix": {
+                    "help":     "url suffix for qiery chat query",
+                    "type":      "string",
+                    "default":   "/api/chat",
                 },
                 "client.num_gpu": {
                     "help":     "Number of gpu layers",

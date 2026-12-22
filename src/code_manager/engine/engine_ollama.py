@@ -5,11 +5,12 @@ import time
 import json
 
 from .engine_multi_models_base import EngineMultiModelsBase
+from ..query import joinUrl
 from ..debug import log
 
 class EngineOllama(EngineMultiModelsBase):
     def __init__(self, objects):
-        super().__init__(objects, "ollama_host", "ollama_key")
+        super().__init__(objects, "ollama_host", "ollama_key", "ollama_models_query_suffix", "ollama_chat_query_suffix")
 
     def start(self, data = None):
         self.showUrlSelectDialog(data)
@@ -50,7 +51,10 @@ class EngineOllama(EngineMultiModelsBase):
         print(f"Current time: {str(datetime.datetime.now())}");
         print(payload["options"]);
 
-        return self.query(self._objects.options.client["ollama_host"] + "/api/chat", payload, True, True)
+        suffix  = self._objects.options.client["ollama_chat_query_suffix"]
+        url     = joinUrl(self._objects.options.client["ollama_host"], suffix)
+
+        return self.query(url, payload, True, True)
 
     def chunk(self, chunk):
         data = json.loads(chunk.decode('utf-8'))
@@ -58,7 +62,8 @@ class EngineOllama(EngineMultiModelsBase):
 
     def modelList(self, data = None):
         output  = ""
-        url     = self._objects.options.client["ollama_host"]  + "/api/tags"
+        suffix  = self._objects.options.client["ollama_models_query_suffix"]
+        url     = joinUrl(self._objects.options.client["ollama_host"], suffix)
         try:
             responce = self.query(url, {}, False, False)
             if responce.status_code != 200:
