@@ -212,7 +212,7 @@ cd my-project
 code-manager
 
 # 2. Attach files and ask a question
-Explain the architecture [[files src --list /]]
+Explain the architecture [[files src /]]
 
 # 3. Ask to fix a bug
 Fix the bug in [[file src/parser.py/]]
@@ -220,10 +220,7 @@ Fix the bug in [[file src/parser.py/]]
 # 4. The model returns an [[edit ...]] block — save it
 [[save/]]
 
-# 5. See what changed
-[[vcs/]]
-
-# 6. Generate a commit name and apply it
+# 5. Generate a commit name and apply it
 [[vcs --commit-name/]]
 ```
 
