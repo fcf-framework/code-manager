@@ -86,51 +86,15 @@ def chatLoop(objects):
 
     objects.handler.printHelp()
 
-    escData = {}
-    backInput = ""
-
     requestTokenizeCount = -1
 
     while True:
         try:
             objects.output.print("")
-            #objects.output.writeFullInputPrefix()
-            escData["save-custom-history"]  = False
-            escData["custom-history-index"] = -1
-            escData["custom-history"]       = customHistory
-            user_input = objects.editor.read()
-            #user_input = objects.editor.read(buffer=backInput)
-            #backInput  = ""
-            if objects.editor.quit():
-                objects.output.printUserExit(True)
-                break;
 
-            if escData["save-custom-history"]:
-                objects.output.print("")
-                objects.output.print("")
-                objects.output.writeDecorLine()
-                objects.output.writeDecorLine("Saving command to personal buffer")
-                objects.output.writeDecorLine("Enter a name for saving")
-                customHistoryItemName = objects.editor.simpleRead()
-                if objects.editor.quit():
-                    objects.output.printUserExit(True)
-                    break;
-                objects.output.print("")
-                objects.output.print("")
-                objects.output.print("Command saved successfully")
-                customHistoryItem = {"content": user_input, "name": customHistoryItemName}
-                customHistory.saveHistory( [ {"content": user_input, "name": customHistoryItemName} ])
-                customHistoryList = customHistory.getHistory()
-                customHistoryList.insert(0, customHistoryItem)
-                customHistory.setHistory(customHistoryList)
-                #backInput = user_input
-                continue
+            userInput = objects.editor.read()
 
-            #diffHistoryElements = objects.editor.getNewHistory(True, True)
-            #if len(diffHistoryElements):
-            #    history.saveHistory( diffHistoryElements )
-
-            appendState = objects.handler.appendSelf({"role": "user", "content": user_input})
+            appendState = objects.handler.appendSelf({"role": "user", "content": userInput})
 
             objects.output.print("___________________________________________________")
             objects.output.print("Request: " + str(appendState["contentSize"]) + " bytes; Request+history:" + str(appendState["totalContentSize"]))
@@ -141,8 +105,6 @@ def chatLoop(objects):
             tiktokenEncoding = tiktoken.get_encoding("o200k_base")
             tockenSize = len(tiktokenEncoding.encode(fullText, allowed_special="all"))
             tockenSize = int(tockenSize*1.2)
-
-            #tockenSize = 0
 
             objects.output.print("Preliminary token count: " + str(tockenSize))
 
