@@ -14,9 +14,9 @@ class EchoAction(Action):
         self._objects.output.print("  [[echo     - Print the request sent to the terminal before sending it,")
         self._objects.output.print("               in the form the model receives it")
         self._objects.output.print("               Example: [[echo --nosend/]]")
-        self._objects.output.print("               <--nosend> - Blocks sending the request to the model")
         self._objects.output.print("               <--full> - Prints all data including history")
         self._objects.output.print("               <--history> - Prints history")
+        self._objects.output.print("               <--nosend> - Blocks sending the request to the model")
         self._objects.output.print("               /]]")
     def sendActionL1(self, data, history, content):
         pass
