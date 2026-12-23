@@ -129,7 +129,7 @@ class HGitAction(Action):
     def quit(self):
         return False
     def noresponce(self):
-        return self._noresponce
+        return False
     def printHelp(self):
         self._objects.output.print("  [[vcs      - Builds a request based on changes from the version control system (Git/Mercurial)")
         self._objects.output.print("               Example: [[vcs --hg --commit-name/]] ")
