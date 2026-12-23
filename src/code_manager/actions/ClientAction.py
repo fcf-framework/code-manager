@@ -3,6 +3,7 @@ import subprocess
 import traceback
 
 from .Action import Action
+from ..debug import log
 
 class ClientAction(Action):
     def __init__(self, objects):

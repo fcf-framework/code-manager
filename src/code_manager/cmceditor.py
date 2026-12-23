@@ -57,6 +57,9 @@ class CMCHistoryEditor:
         return historyList[self._index]["content"]
 
     def _onKey(self, editor, key):
+        if key.key == "\t":
+            key.key = " "
+
         if key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"]):
             self._onHistory(True)
             return False
@@ -323,6 +326,9 @@ class CMCEditor:
 
 
     def _onKey(self, editor, key):
+        if key.key == "\t":
+            key.key = " "
+
         if (key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"])) and self._historyEnable:
             if self._singleHistory is None:
                 self._openHistory()
