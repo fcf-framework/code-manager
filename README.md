@@ -16,7 +16,7 @@ Code Manager is an interactive terminal client that connects to local LLM server
 
 ---
 
-![Demo](https://github.com/fcf-framework/share/blob/main/code-manager/readme.gif?raw=true)
+![Demo](https://github.com/fcf-framework/share/blob/main/code-manager/readme_opt.gif?raw=true)
 
 ---
 
