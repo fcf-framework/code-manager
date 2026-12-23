@@ -55,7 +55,7 @@ Select an engine:
 | Engine | Description |
 |--------|-------------|
 | `ollama` | Ollama API (`/api/chat`) |
-| `llama_port` | llama.cpp with an OpenAI-compatible API (`/v1/chat/completions`) |
+| `llama` | llama.cpp with an OpenAI-compatible API (`/v1/chat/completions`) |
 
 Change the engine in the dialog: `[[client --select-engine/]]`
 
