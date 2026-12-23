@@ -197,6 +197,7 @@ class CMCEditor:
         self._currentBuffer = ""
         self._historyMode   = ""
 
+        self._historyEnable = False
         self._savingHistoryEnable = False
 
         self._simplePrefix  = objects.output.getDecorLine() + "\n" +\
@@ -216,6 +217,7 @@ class CMCEditor:
         return self._editor.graySection()
 
     def read(self, content = ""):
+        self._historyEnable = True
         self._savingHistoryEnable = True
         self._singleHistory = None
         options = self._editor.options()
@@ -225,6 +227,7 @@ class CMCEditor:
         return self._editor.read()
 
     def simpleRead(self, content = ""):
+        self._historyEnable = False
         self._savingHistoryEnable = False
         self._singleHistory = None
         options = self._editor.options()
@@ -234,7 +237,8 @@ class CMCEditor:
         return self._editor.read()
 
     def simpleReadWithHistory(self, history, content):
-        self._savingHistoryEnable = True
+        self._historyEnable = True
+        self._savingHistoryEnable = False
         self._singleHistory       = history
         options = self._editor.options()
         options.prefix  = self._prefix
@@ -319,7 +323,7 @@ class CMCEditor:
 
 
     def _onKey(self, editor, key):
-        if (key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"])) and self._savingHistoryEnable:
+        if (key.isKeys(["Alt", "Up"]) or key.isKeys(["Ctrl", "Up"])) and self._historyEnable:
             if self._singleHistory is None:
                 self._openHistory()
             else:
