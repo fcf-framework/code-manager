@@ -1,6 +1,7 @@
 import subprocess
 from .Action import Action
 import traceback
+from ..debug import log
 
 class ExecuteAction(Action):
     def __init__(self, objects):
@@ -10,7 +11,7 @@ class ExecuteAction(Action):
     def quit(self):
         return False
     def noresponce(self):
-        return True
+        return False
     def printHelp(self):
         self._objects.output.print("  [[execute - Executes the scheduled actions")
         self._objects.output.print("               Example: [[save $1/]]")
@@ -24,6 +25,7 @@ class ExecuteAction(Action):
         pass
     def sendAction(self, data):
         self._objects.output.print("")
+        data["notag"] = True
         try:
             param = data["param"].strip()
             if len(param) != 0 and param[0] == "$":
@@ -37,30 +39,34 @@ class ExecuteAction(Action):
                     if item["type"] == "block" and (item["tag"] == "shell") :
                         currentIndex += 1
                         if currentIndex == index:
-                            self._execute(item)
+                            self._execute(data, item)
                             return;
                 raise Exception(f"\nCommand with index {index+1} not found")
             else:
                 for scriptItem in self._objects.handler.assistantScriptBuffer:
                     if scriptItem["type"] == "block":
                         if scriptItem["tag"] == "shell":
-                            self._execute(scriptItem)
+                            self._execute(data, scriptItem)
+
         except Exception as e:
             raise Exception(f"\nFailed to execute the command: {e}")
 
-    def _execute(self, item):
+    def _execute(self, data, item):
         commands = item["content"].splitlines()
         for command in commands:
             command = command.strip()
             if len(command) == 0:
                 continue
-            self._objects.output.print("Executing command:")
-            self._objects.output.print(f"> {command}")
+            self._print(data, self._objects.output.format("Executing command:"))
+            self._print(data, self._objects.output.format(f"> {command}"))
             result = subprocess.run(command, shell=True, capture_output=True, text=True, encoding="utf-8")
-            output = ""
-            output += result.stdout
-            if len(output) != 0 and len(result.stderr):
-                output += "\n"
-            output += result.stderr
+            self._print(data, result.stdout)
+            if len(result.stdout) != 0 and len(result.stderr):
+                self._print(data, "")
+            self._print(data, result.stderr)
             if result.returncode != 0:
-                self._objects.output.print(f"ERROR: The application finished with an error (code: {result.returncode})")
+                self._print(data, self._objects.output.format(f"ERROR: The application finished with an error (code: {result.returncode})"))
+
+    def _print(self, data, msg):
+        self._objects.output.print(msg)
+        data["content"] += msg+"\n"
