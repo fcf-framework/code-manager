@@ -1,6 +1,7 @@
 import os
 from .Action import Action
 from .. import file_operations
+from ..debug import log
 
 class LsAction(Action):
     def __init__(self, objects):
@@ -10,7 +11,7 @@ class LsAction(Action):
     def quit(self):
         return False
     def noresponce(self):
-        return True
+        return False
     def printHelp(self):
         self._objects.output.print("  [[ls       - List the contents of a directory")
         self._objects.output.print("               Example: [[ls include/mylibrary /]]")
@@ -27,9 +28,9 @@ class LsAction(Action):
             path = "."
         path = file_operations.resolvePath(self._objects.handler.options, path)
         try:
-            self._objects.output.print("")
-            self._objects.output.print("Path ${{1}}$", path)
-            self._objects.output.print("----------------------------------------------------------")
+            data["content"] += "\n"
+            data["content"] +=  self._objects.output.format("Path ${{1}}$\n", path)
+            data["content"] +=  self._objects.output.getDecorLine("", 1, True, "-") + "\n"
 
             items = sorted(os.listdir(path))
             directories = []
@@ -42,15 +43,16 @@ class LsAction(Action):
                 else:
                     files.append(item)
 
-            self._objects.output.print("")
-            self._objects.output.print("Directories:")
+            data["content"] += "\n"
+            data["content"] += "Directories:\n"
             for dir_name in directories:
-                self._objects.output.print("  ${{1}}$", dir_name)
+                data["content"] += self._objects.output.format("  ${{1}}$\n", dir_name)
 
-            self._objects.output.print("")
-            self._objects.output.print("Files:")
+            data["content"] += "\n"
+            data["content"] += "Files:\n"
             for file_name in files:
-                self._objects.output.print("  ${{1}}$", file_name)
+                data["content"] += self._objects.output.format("  ${{1}}$\n", file_name)
+            data["notag"] = True
         except FileNotFoundError:
             raise Exception( self._objects.output.format("Error: The directory '${{1}}$' does not exist", path) )
         except PermissionError:

@@ -5,6 +5,7 @@ from code_manager import file_operations
 from code_manager import options
 from code_manager import Output
 from code_manager import objects
+from .debug import log
 
 class CommandParser:
     def __init__(self, objects):
@@ -71,10 +72,18 @@ class CommandParser:
                             r[-1]["content"] += string[m1.start():m1.end()]
                             i = m1.end()
                             continue;
+
+                    firstValidParam = ""
+                    if params["params"]:
+                        for param in params["params"]:
+                            if not param.startswith("--"):
+                                firstValidParam = param
+                                break
+
                     r.append({
                         "type":    "block",
                         "tag":     tag,
-                        "param":   params["params"][0] if params["params"] else "",
+                        "param":   firstValidParam,
                         "params":  params["params"],
                         "args":    params["args"],
                         "content": content,
