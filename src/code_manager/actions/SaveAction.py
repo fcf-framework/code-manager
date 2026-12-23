@@ -201,20 +201,21 @@ class SaveAction(Action):
 
     def _update(self, item, fileName=None):
         name = item["param"].strip()
+        srcName = name
         if str(fileName) != "" and bool(fileName) != False and fileName != None:
             name = fileName
         content = ""
         try:
-            with open(name, 'r', encoding='utf-8') as file:
+            with open(srcName, 'r', encoding='utf-8') as file:
                 content = file.read()
         except Exception as e:
-            raise Exception(f"\nFailed to read the file '{name}': {e}")
+            raise Exception(f"\nFailed to read the file '{srcName}': {e}")
 
         tagContent    = item["content"].strip()
         tagContentArr = tagContent.split("\n=======\n")
 
         if len(tagContentArr) < 2:
-            raise Exception(f"\nInvalid edit tag format (file: '{name}')")
+            raise Exception(f"\nInvalid edit tag format (file: '{srcName}')")
 
         searchPrefix  = "<<<<<<< SEARCH"
         search        = str(tagContentArr[0]);
@@ -234,7 +235,7 @@ class SaveAction(Action):
         if len(search) == 0 or positions[0] == -1 or positions[1] == -1:
             print(f"\n\nSEARCH: {search}\n\n")
             print(f"\n\nREPLACEMENT: {replacement}\n\n")
-            raise Exception(f"Failed to determine the replacement location in the file '{name}'")
+            raise Exception(f"Failed to determine the replacement location in the file '{srcName}'")
 
         newContent = content[0:positions[0]] + replacement + content[positions[1]:]
 
