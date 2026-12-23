@@ -80,7 +80,7 @@ class Options:
                     "type":     "empty|bool",
                     "default":   True,
                 },
-                 "client.think": {
+                 "client.thinking": {
                     "help":     "Set thinking mode for model",
                     "type":     "empty|bool",
                     "default":   True,
@@ -278,8 +278,8 @@ class Options:
         if not (self._args is None) and "client_num_ctx" in self._args:
             self.client["num_ctx"] = self._args.client_num_ctx
 
-        if not (self._args is None) and "client_think" in self._args:
-            self.client["think"] = self._args.client_think
+        if not (self._args is None) and "client_thinking" in self._args:
+            self.client["thinking"] = self._args.client_thinking
 
         if not (self._args is None) and "client_num_predict" in self._args:
             self.client["num_predict"] = self._args.client_num_predict
@@ -290,13 +290,13 @@ class Options:
             "default-vcs": "hg",
             "model": "",
             "default-model-params": {
-                "think": True
+                "thinking": True
             },
             "client": {
                 "temperature":  0.1,
                 "num_predict":  -1,
                 "num_ctx":      4*1024,
-                "think":        False
+                "thinking":        False
             },
             "host": "http://localhost:11434",
             "prompts":{

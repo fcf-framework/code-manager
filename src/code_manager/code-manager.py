@@ -236,7 +236,7 @@ def main():
     parser.add_argument("-m", "--model", help="Model", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-ctx", type=int, help="Context window size (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_ctx"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-predict", type=int, help="Maximum number of tokens to predict (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_predict"]) + ")", default=argparse.SUPPRESS)
-    parser.add_argument("--client-think", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["think"]) + ")", type=str2bool, default=argparse.SUPPRESS)
+    parser.add_argument("--client-thinking", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["thinking"]) + ")", type=str2bool, default=argparse.SUPPRESS)
     parser.add_argument("--trace-error", help="Add trace info for errors", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--test", help="Run tests", action='store_true')
     args = parser.parse_args()

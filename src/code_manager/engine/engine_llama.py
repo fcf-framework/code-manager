@@ -41,12 +41,12 @@ class EngineLlama(EngineMultiModelsBase):
             payload["temperature"] = self._objects.options.client["temperature"]
         if self._objects.options.client["num_predict"] != None and self._objects.options.client["num_predict"] > 0:
             payload["max_tokens"] = self._objects.options.client["num_predict"]
-        if self._objects.options.client["think"] != None:
+        if self._objects.options.client["thinking"] != None:
             if version < 4:
-                payload["chat_template_kwargs"]["enable_thinking"] = self._objects.options.client["think"]
+                payload["chat_template_kwargs"]["enable_thinking"] = self._objects.options.client["thinking"]
             else:
                 payload["thinking"] = {}
-                payload["thinking"]["type"] = "enabled" if self._objects.options.client["think"] else "disabled"
+                payload["thinking"]["type"] = "enabled" if self._objects.options.client["thinking"] else "disabled"
         if self._objects.options.model != None and len(self._objects.options.model):
             payload["model"] = self._objects.options.model
 

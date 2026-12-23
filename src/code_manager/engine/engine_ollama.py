@@ -35,7 +35,7 @@ class EngineOllama(EngineMultiModelsBase):
             "model": self._objects.options.model,
             "messages": self._objects.handler.history,
             "stream": True,
-            "think": self._objects.options.client["think"],
+            "think": self._objects.options.client["thinking"],
             "options": {
             }
         }
@@ -50,8 +50,8 @@ class EngineOllama(EngineMultiModelsBase):
             payload["options"]["num_gpu"] = self._objects.options.client["num_gpu"]
         if self._objects.options.client["num_thread"] != None:
             payload["options"]["num_thread"] = self._objects.options.client["num_thread"]
-        if self._objects.options.client["think"] != None:
-            payload["options"]["think"] = self._objects.options.client["think"]
+        if self._objects.options.client["thinking"] != None:
+            payload["options"]["think"] = self._objects.options.client["thinking"]
         if self._objects.options.client["draft_num_predict"] != None:
             payload["options"]["draft_num_predict"] = self._objects.options.client["draft_num_predict"]
         if self._objects.options.client["mmap"] != None:
