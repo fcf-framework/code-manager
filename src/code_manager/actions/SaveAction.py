@@ -29,15 +29,20 @@ class SaveAction(Action):
         fileName = None
         if "--name" in data["args"] and len(data["args"]["--name"]):
             fileName = data["args"]["--name"][0]
+        multileError = None
         try:
             param = data["param"].strip()
             if not param:
-                for scriptItem in self._objects.handler.assistantScriptBuffer:
-                    if scriptItem["type"] == "block" and scriptItem["param"].strip():
-                        if scriptItem["tag"] == "file":
-                            self._save(scriptItem)
-                        elif scriptItem["tag"] == "edit":
-                            self._update(scriptItem)
+               for scriptItem in self._objects.handler.assistantScriptBuffer:
+                    try:
+                        if scriptItem["type"] == "block" and scriptItem["param"].strip():
+                            if scriptItem["tag"] == "file":
+                                self._save(scriptItem)
+                            elif scriptItem["tag"] == "edit":
+                                self._update(scriptItem)
+                    except Exception as e:
+                        multileError = e
+                        self._objects.output.error(f"\nFailed to write to file: {multileError}")
             elif param[0] == "$":
                 index = 0
                 try:
@@ -65,8 +70,11 @@ class SaveAction(Action):
                             self._update(item, fileName)
                             return;
                 raise Exception(f"\nFile with name {param} not found")
+
+            if multileError is not None:
+                raise Exception("Multiple save failed")
         except Exception as e:
-            raise Exception(f"\nFailed to write to file: {e}")
+            raise Exception(f"Failed to write to file: {e}")
 
     def _save(self, item, fileName=None):
         name = item["param"].strip()
@@ -225,8 +233,8 @@ class SaveAction(Action):
 
         if len(search) == 0 or positions[0] == -1 or positions[1] == -1:
             print(f"\n\nSEARCH: {search}\n\n")
-            print(f"\n\nreplacement: {replacement}\n\n")
-            raise Exception(f"\nFailed to determine the replacement location in the file '{name}'")
+            print(f"\n\nREPLACEMENT: {replacement}\n\n")
+            raise Exception(f"Failed to determine the replacement location in the file '{name}'")
 
         newContent = content[0:positions[0]] + replacement + content[positions[1]:]
 
