@@ -15,6 +15,7 @@ class LsAction(Action):
         self._objects.output.print("  [[ls       - List the contents of a directory")
         self._objects.output.print("               Example: [[ls include/mylibrary /]]")
         self._objects.output.print("               <DIRECORTY> Specifies a directory; if not specified, the current directory is used.")
+        self._objects.output.print("               <--nosend>      Prints the result to the terminal, but does not send it to the model")
         self._objects.output.print("               /]]")
     def sendActionL1(self, data, history, content):
         pass

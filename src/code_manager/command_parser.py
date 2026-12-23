@@ -116,12 +116,15 @@ class CommandParser:
 
     def build(self, data, a_load_file: bool = False):
         lines = []
+        nosend = False
         for item in data:
             if item["type"] == "text":
                 lines.append(item["content"])
             elif item["type"] == "block":
                 content = item["content"]
                 expand = False
+                if "--nosend" in item["params"]:
+                    nosend = True
                 if a_load_file and item["tag"] == "file" and item["param"]:
                     fileName = item["param"]
                     if not content or content.isspace():
@@ -138,7 +141,11 @@ class CommandParser:
                 else:
                     block = f"[[{item['tag']} {item['param']}/]]"
                 lines.append(block)
-        return "".join(lines)
+
+        result = {}
+        result["content"] = "".join(lines)
+        result["nosend"] = nosend
+        return result
 
     def resolve(self, input, history):
         for i, item in enumerate(input):
@@ -246,7 +253,7 @@ class TestCommandParser(unittest.TestCase):
     def test_build_load_file(self):
         data = [{"type": "block", "tag": "file", "param": self.test_file, "content": "", "closed": False}]
         res = self.cp.build(data, a_load_file=True)
-        self.assertIn("file content", res)
+        self.assertIn("file content", res["content"])
 
     def test_resolve_stack(self):
         history = [{"type": "block", "tag": "file", "param": "history.txt", "content": "", "closed": True}]

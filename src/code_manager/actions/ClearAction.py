@@ -10,7 +10,7 @@ class ClearAction(Action):
     def quit(self):
         return False
     def printHelp(self):
-        self._objects.output.print("  [[clear/]] - Clear history")
+        self._objects.output.print("  [[clear/]] - Clear history. (No server request)")
     def sendActionL1(self, data, history, content):
         pass
     def sendActionL2(self, data, history, content):

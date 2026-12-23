@@ -16,7 +16,7 @@ class ClientAction(Action):
     def noresponce(self):
         return True
     def printHelp(self):
-        self._objects.output.print("  [[client   - Client settings.")
+        self._objects.output.print("  [[client   - Client settings. (No server request)")
         self._objects.output.print("               Example: [[client --select-model/]]")
         self._objects.output.print("               <--select-engine> Opens the engine/model selection dialog")
         self._objects.output.print("               <--list-model>    Prints the list of available models")

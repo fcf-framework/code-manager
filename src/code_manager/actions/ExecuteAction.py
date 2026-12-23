@@ -16,6 +16,7 @@ class ExecuteAction(Action):
         self._objects.output.print("               Example: [[save $1/]]")
         self._objects.output.print("               <$NUMBER>        Executes the command with sequence number NUMBER from the model responses")
         self._objects.output.print("                                The last printed command is the first one. Counting from 1")
+        self._objects.output.print("               <--nosend>       Prints the result to the terminal, but does not send it to the model")
         self._objects.output.print("               /]]")
     def sendActionL1(self, data, history, content):
         pass

@@ -76,14 +76,14 @@ class Handler:
                         state["quit"] = True
                         result["quit"] = True
                     break
-
-        resultContent = self.command_parser.build(scriptBlock, True);
+        buildResult   = self.command_parser.build(scriptBlock, True)
+        contentResult = buildResult["content"]
 
         for block in actionBlocks:
             action = None
             for action in self._actions:
                 if action.name() == block["tag"]:
-                    action.sendActionL2(block, self.history, resultContent)
+                    action.sendActionL2(block, self.history, contentResult)
                     if action.noresponce() == True:
                         result["noresponce"] = True
                     if action.quit() == True:
@@ -92,7 +92,8 @@ class Handler:
                     break
 
         result["script"]  = scriptBlock
-        result["content"] = resultContent
+        result["content"] = contentResult
+        result["nosend"]  = buildResult["nosend"]
         return result
 
     def appendSelf(self, data, state={}):
@@ -115,6 +116,10 @@ class Handler:
             result["totalContentSize"] += len(item["content"].encode("utf-8"))
 
         if userInput["quit"] == True:
+            result["continue"] = False
+            return result
+
+        if userInput["nosend"] == True:
             result["continue"] = False
             return result
 

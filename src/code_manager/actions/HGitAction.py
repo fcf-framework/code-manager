@@ -136,6 +136,7 @@ class HGitAction(Action):
         self._objects.output.print("               <--git|--hg>    Specifies which version control system to work with, detected automatically by default")
         self._objects.output.print("               <--commit-name> The model invents a commit name based on the current changes ")
         self._objects.output.print("               <--cached>      Analyze only staged files")
+        self._objects.output.print("               <--nosend>      Prints the result to the terminal, but does not send it to the model")
         self._objects.output.print("               /]]")
     def sendAction(self, data):
         self._noresponce = False

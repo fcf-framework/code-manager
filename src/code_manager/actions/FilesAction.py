@@ -22,6 +22,7 @@ class FilesAction(Action):
         self._objects.output.print("                                    The parameter can be declared several times")
         self._objects.output.print("               <--ignore=\"PATTERN\"> Ignores files matching the given regular expression")
         self._objects.output.print("                                    The parameter can be declared several times")
+        self._objects.output.print("               <--nosend>           Prints the result to the terminal, but does not send it to the model")
         self._objects.output.print("               /]]")
 
     def sendActionL1(self, data, history, content):
