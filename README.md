@@ -169,7 +169,6 @@ Recursively print files with their content — convenient for sending context to
 Automatically build context from the changes in a repository (Git or Mercurial).
 
 ```
-[[vcs/]]                              # all changes
 [[vcs --cached/]]                     # staged files only
 [[vcs --commit-name/]]                # ask the model to invent a commit name
 [[vcs --git /]]                       # force using Git
