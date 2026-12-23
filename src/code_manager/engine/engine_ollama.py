@@ -59,8 +59,13 @@ class EngineOllama(EngineMultiModelsBase):
         if self._objects.options.client["flash_attention"] != None:
             payload["options"]["flash_attention"] = self._objects.options.client["flash_attention"]
 
-        print(f"Current time: {str(datetime.datetime.now())}");
-        print(payload["options"]);
+        printPayload = payload.copy()
+        del printPayload["messages"]
+
+        self._objects.output.print("Current time           : ${{1}}$", self._objects.output.friendlyDate(datetime.datetime.now()))
+        self._objects.output.print("Request fields         : ${{1}}$", printPayload)
+        self._objects.output.print("Thinking...")
+        self._objects.output.print("")
 
         suffix  = self._objects.options.client["ollama_chat_query_suffix"]
         url     = joinUrl(self._objects.options.client["ollama_host"], suffix)

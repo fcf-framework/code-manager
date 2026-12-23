@@ -99,7 +99,7 @@ def chatLoop(objects):
 
             appendState = objects.handler.appendSelf({"role": "user", "content": userInput})
 
-            objects.output.print("___________________________________________________")
+            objects.output.writeDecorLine("", 1, True, "_")
             objects.output.print("Request: " + str(appendState["contentSize"]) + " bytes; Request+history:" + str(appendState["totalContentSize"]))
 
             fullText = ""
@@ -111,13 +111,8 @@ def chatLoop(objects):
 
             objects.output.print("Preliminary token count: " + str(tockenSize))
 
-            objects.output.print("")
-
             if not appendState["continue"]:
                 continue
-
-            objects.output.print("")
-            objects.output.print("Thinking...")
 
             startTime = time.perf_counter()
             firstTokenTime = False
@@ -197,7 +192,7 @@ def chatLoop(objects):
             sys.stdout.write("\n")
 
             if requestTokenizeCount != -1:
-                objects.output.print("___________________________________________________")
+                objects.output.writeDecorLine("", 1, True, "_")
                 objects.output.print("Request made           : " + str(requestTokenizeCount) + " tokens")
                 objects.output.print("Response made          : " + str(responceTokenizeCount) + " tokens")
                 #objects.output.print("Response made (content): " + str(contentTokenizeCount) + " tokens")

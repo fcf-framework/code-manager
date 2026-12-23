@@ -50,10 +50,14 @@ class EngineLlama(EngineMultiModelsBase):
         if self._objects.options.model != None and len(self._objects.options.model):
             payload["model"] = self._objects.options.model
 
-        print(f"Current time: {str(datetime.datetime.now())}");
         printPayload = payload.copy()
         del printPayload["messages"]
-        print(printPayload);
+
+        self._objects.output.print("Current time           : ${{1}}$",  self._objects.output.friendlyDate(datetime.datetime.now()))
+        self._objects.output.print("Request fields         : ${{1}}$", printPayload)
+        self._objects.output.print("Thinking...")
+        self._objects.output.print("")
+
 
         return self.query(url, payload, True, True)
 

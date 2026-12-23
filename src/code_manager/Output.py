@@ -57,6 +57,7 @@ class Output:
         return ssize
 
     def friendlyDate(self, date):
+        date = str(date)
         dateVar = datetime.datetime.fromisoformat(date)
         return dateVar.strftime("%d.%m.%Y %H:%M:%S")
 
