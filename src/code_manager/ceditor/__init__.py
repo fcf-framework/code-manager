@@ -541,10 +541,7 @@ class CEditor(CEditorBase):
     def _moveScreenPostion(self, offset, editMode = False, flush = False):
         if offset.row >= 0:
             for i in range(offset.row):
-                if  not editMode:
-                    self._writer.writeKey(CEditor.Key("", ["Down"]))
-                else:
-                    self._writer.writeKey(CEditor.Key("", ["Enter"]))
+                self._writer.writeKey(CEditor.Key("", ["Down"]))
         else:
             for i in range(-offset.row):
                 self._writer.writeKey(CEditor.Key("", ["Up"]))

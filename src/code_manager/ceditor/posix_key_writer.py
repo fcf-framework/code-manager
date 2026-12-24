@@ -61,7 +61,6 @@ class PosixKeyWriter:
     def flush(self):
         sys.stdout.flush()
 
-
     def _key(self, key):
         if len(key.key):
             return key.key
@@ -76,6 +75,9 @@ class PosixKeyWriter:
 
         ccode = self.ccodes.get(tuple(sorted(mods)), 0)
         mod   = ";" + str(ccode) if ccode else ""
+
+        if code == "Down":
+            return "\x1bD"
 
         if code in self.codes:
             return "\x1b[" + ("1" + mod if ccode else "") + self.codes[code]
