@@ -1,7 +1,12 @@
-import subprocess
+import sys
+
 from .Action import Action
-import traceback
 from ..debug import log
+
+if sys.platform.startswith('win'):
+    from ..base.winexecutor import runUtf8
+else:
+    from ..base.posixexecutor import runUtf8
 
 class ExecuteAction(Action):
     def __init__(self, objects):
@@ -53,21 +58,62 @@ class ExecuteAction(Action):
             raise Exception(f"\nFailed to execute the command: {e}")
 
     def _execute(self, data, item):
-        commands = item["content"].splitlines()
-        for command in commands:
-            command = command.strip()
-            if len(command) == 0:
-                continue
-            self._print(data, self._objects.output.format("Executing command:"))
-            self._print(data, self._objects.output.format(f"> {command}"))
-            result = subprocess.run(command, shell=True, capture_output=True, text=True, encoding="utf-8")
+        try:
+            commands = item["content"].splitlines()
+            for command in commands:
+                command = command.strip()
+                if len(command) == 0:
+                    continue
+                self._print(data, self._objects.output.format("Executing command:"))
+                self._print(data, self._objects.output.format(f"> {command}"))
+                result = self._runStreamed(data, command)
+                if result.returncode != 0:
+                    self._print(data, self._objects.output.format(f"ERROR: The application finished with an error (code: {result.returncode})"))
+        except Exception as e:
+            log(f"ERROR: {e}")
+            raise e
+
+    def _runStreamed(self, data, command):
+        state = {"stdout": "", "stderr": ""}
+
+        def make_callback(key):
+            pending = []
+
+            def callback(text):
+                if not text:
+                    return
+                state[key] += text
+                while "\n" in text:
+                    line, text = text.split("\n", 1)
+                    self._print(data, line.rstrip("\r"))
+                if text:
+                    pending.append(text)
+
+            callback.pending = pending
+            return callback
+
+        on_output = make_callback("stdout")
+        on_error = make_callback("stderr")
+
+        result = runUtf8(command, onOutput=on_output, onError=on_error)
+
+        for callback in (on_output, on_error):
+            tail = "".join(callback.pending)
+            callback.pending = []
+            if tail:
+                self._print(data, tail.rstrip("\r"))
+
+        if not state["stdout"] and result.stdout:
             self._print(data, result.stdout)
-            if len(result.stdout) != 0 and len(result.stderr):
+        if not state["stderr"] and result.stderr:
+            if state["stdout"]:
                 self._print(data, "")
             self._print(data, result.stderr)
-            if result.returncode != 0:
-                self._print(data, self._objects.output.format(f"ERROR: The application finished with an error (code: {result.returncode})"))
+        return result
+
 
     def _print(self, data, msg):
+        msg = str(msg) if msg is not None else ""
+        log(msg)
         self._objects.output.print(msg)
         data["content"] += msg+"\n"

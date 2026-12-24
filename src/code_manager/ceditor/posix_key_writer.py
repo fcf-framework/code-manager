@@ -1,4 +1,6 @@
 import sys
+from ..debug import log
+
 
 class GraySection:
     def __enter__(self):
