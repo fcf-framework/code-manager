@@ -40,6 +40,9 @@ class PosixKeyWriter:
     def clear(self, flush = False):
         self.write("\033[J", flush)
 
+    def clearLine(self, flush = False):
+        self.write("\033[K", flush)
+
     def startSelection(self, flush = False):
         self.write("\033[47;33m", flush)
 

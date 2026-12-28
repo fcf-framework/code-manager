@@ -742,8 +742,8 @@ class TestCEditor(unittest.TestCase):
         et.width = 3
         et.realOutput = "a\n"
         et.run("123`", False)
-        et.editor.setPosition(CEditor.Position(0, 2), True)
-        et.editor.setPosition(CEditor.Position(0, 0), True)
+        et.editor._setPosition(CEditor.Position(0, 2), True)
+        et.editor._setPosition(CEditor.Position(0, 0), True)
         et.run("_`", False)
         self.assertEqual(et.result, "_123")
         self.assertEqual(et.output, "a\n_12\n3")
@@ -753,7 +753,7 @@ class TestCEditor(unittest.TestCase):
         et = CEditorTester()
         et.width = 3
         et.run("1234`")
-        et.editor.setPosition(CEditor.Position(0, 0))
+        et.editor._setPosition(CEditor.Position(0, 0))
         et.run("_`", False)
         self.assertEqual(et.result, "_1234")
         self.assertEqual(et.output, "_12\n34")
@@ -765,7 +765,7 @@ class TestCEditor(unittest.TestCase):
         et.run("1234`", False)
         self.assertEqual(et.editor.getPosition().row, 0)
         self.assertEqual(et.editor.getPosition().col, 4)
-        et.editor.setPosition(CEditor.Position(0, 2), True)
+        et.editor._setPosition(CEditor.Position(0, 2), True)
         self.assertEqual(et.editor.getPosition().row, 0)
         self.assertEqual(et.editor.getPosition().col, 2)
         et.run("_`", False)
@@ -778,8 +778,8 @@ class TestCEditor(unittest.TestCase):
         et.width = 3
         et.realOutput = "a\n"
         et.run("123`", False)
-        et.editor.setPosition(CEditor.Position(0, 0), True)
-        et.editor.setPosition(CEditor.Position(0, 1), True)
+        et.editor._setPosition(CEditor.Position(0, 0), True)
+        et.editor._setPosition(CEditor.Position(0, 1), True)
         et.run("_`", False)
         self.assertEqual(et.result, "1_23")
         self.assertEqual(et.output, "a\n1_2\n3")

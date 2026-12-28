@@ -49,7 +49,7 @@ class CMCHistoryEditor:
         options.prefix = self._prefix()
         self._editor.options(options)
 
-        self._editor.read()
+        self._editor.read(True, True)
 
         if self._index == -1:
             return self._originContent

@@ -29,6 +29,9 @@ class CEditorBase:
             self.row = 0
             self.col = 0
 
+        def clone(self):
+            return CEditorBase.Position(self.row, self.col)
+
         def empty(self):
             return self.row == 0 and self.col == 0
 

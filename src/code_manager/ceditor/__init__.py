@@ -68,6 +68,7 @@ class CEditor(CEditorBase):
         self._selection             = [None, None]
         self._run                   = False
         self._lines                 = [""]
+        self._scroll                = None
         self._reset()
 
     def graySection(self):
@@ -76,7 +77,7 @@ class CEditor(CEditorBase):
     def stop(self):
         self._stop = True
 
-    def read(self, reset = True):
+    def read(self, reset = True, test=False):
         readSession = CEditor.ReaderSession(self)
         with readSession:
             options = self._options.clone()
@@ -84,7 +85,7 @@ class CEditor(CEditorBase):
             if reset:
                 self._reset()
                 self._clearSel()
-                self._update(None, None, None, True)
+                self._redrawWithScroll(None, None, None, None, True, True, test)
             self._stop = False
             reader = KeyReader()
             with reader:
@@ -123,7 +124,7 @@ class CEditor(CEditorBase):
                         break
 
             if reset and self._options.exitMode == CEditor.ExitMode.NEW_LINE:
-                self.setPosition(CEditor.Position( len(self._lines), len(self._lines[-1])))
+                self._setPosition(CEditor.Position( len(self._lines), len(self._lines[-1])))
                 self._writer.writeKey(CEditor.Key("", ["Enter"]), True)
 
         if reset and self._options.exitMode == CEditor.ExitMode.CLEAR:
@@ -133,12 +134,10 @@ class CEditor(CEditorBase):
             with readSession:
                 options = self._options.clone()
                 options.prefix = ""
-                self._update(options, [""], None)
+                self._update(options, [""])
             self._lines          = originLines
             self._options.prefix = originPrefix
             self._position       = originPosition
-
-
 
         return "\n".join(self._lines)
 
@@ -147,7 +146,7 @@ class CEditor(CEditorBase):
             content = content.replace("\r\n", "\n")
             lines   = content.split("\n")
             if self._run:
-                self._update(None, lines, None)
+                self._redrawWithScroll(None, lines, None, True, False, True)
             else:
                 self._lines = lines
         return "\n".join(self._lines)
@@ -160,7 +159,7 @@ class CEditor(CEditorBase):
             for i in range(0, len(lines)):
                 lines[i] = lines[i].replace("\r\n", "\n").replace("\n", " ")
             if self._run:
-                self._update(None, lines, None)
+                self._redrawWithScroll(None, lines, None, True, False, True)
             else:
                 self._lines = lines
         return self._lines.copy()
@@ -168,20 +167,21 @@ class CEditor(CEditorBase):
     def redrawFromCurrentCursor(self):
         self._position.row = 0
         self._position.col = 0
-        self._update(None, None, None, True)
+        self._update()
 
 
     def options(self, options = None):
         if options is not None:
             options = options.clone()
             if self._run:
-                self._update(options, None, None)
+                self._redrawWithScroll(options, None, None, True, False, True)
             else:
                 self._options = options
         return self._options.clone()
 
 
     def updateWidth(self):
+        return
         newWidth = self._canvWidth()
         if newWidth == self._width():
             return
@@ -200,63 +200,112 @@ class CEditor(CEditorBase):
         self._lastChangeWidthValue  = None
         self._actualWidth           = newWidth
 
-        self._update(None, None, newWidth)
+        self._update(None, None, None, newWidth)
 
-    def _update(self, options = None, lines = None, screenWidth = None, isStart = False):
-        originPosition = CEditor.Position(self._position.row, self._position.col)
+    def _update(self, options = None, lines = None, position = None, screenWidth = None, isStart = False, scroll = None, height = None, test = False):
+        originPosition  = self._position.clone()
+        originLines     = self._lines;
+        originPrefix    = self._options.prefix
+        originScroll    = self._scroll
 
-        originLines          = self._lines;
-        fullLines            = self._options.prefix.split("\n")
+        height          = height if height is not None else self._canvHeight()
+
+        fullLines            = originPrefix.split("\n")
         prefixPosition       = CEditor.Position(len(fullLines) - 1, len(fullLines[-1]))
-        fullLines[-1]       += self._lines[0]
+        fullLines[-1]       += originLines[0]
         if len(self._lines) > 0:
-            fullLines += self._lines[1:]
-
-        originPrefix         = self._options.prefix
+            fullLines += originLines[1:]
         self._options.prefix = ""
+        self._lines          = fullLines
+
+        self._position = originPosition.clone()
+        if originPosition.row == 0:
+            self._position.col += prefixPosition.col
+        if screenWidth != None:
+            if self._isResizeStripLineMode() and self._position.col > screenWidth-1:
+                self._position.col = 0
+                self._writer.write("\r", True)
+        self._position.row += prefixPosition.row
 
         if not isStart:
-            if self._position.row == 0:
-                self._position.col += prefixPosition.col
-            if screenWidth != None:
-                if self._isResizeStripLineMode() and self._position.col > screenWidth-1:
-                    self._position.col = 0
-                    self._writer.write("\r", True)
-            self._position.row += prefixPosition.row
-        self._lines        = fullLines
-        self.setPosition(CEditor.Position(0, 0), True)
+            if originScroll is None and scroll is None:
+                clearPosition = CEditor.Position(0, 0)
+                self._setPosition(clearPosition, True)
+                self._draw(clearPosition, True)
+            elif originScroll is not None:
+                clearPosition           = self.fromCanvPosition(CEditor.Position(originScroll, 0))
+                clearEndCanvPosition    = CEditor.Position(originScroll + height, 0)
+                clearEndPosition        = self.fromCanvPosition(clearEndCanvPosition)
+                self._setPosition(clearPosition, True)
+                self._draw(clearPosition, True, False, clearEndPosition)
 
-        self._writer.clear()
+            if originScroll == None:
+                drawPosition = CEditor.Position(0, 0)
+            else:
+                drawPosition = self.fromCanvPosition(CEditor.Position(originScroll, 0))
 
-        if options is not None:
-            if options.prefix != originPrefix:
-                newFullLines         = options.prefix.split("\n")
-                newPrefixPosition    = CEditor.Position(len(newFullLines) - 1, len(newFullLines[-1]))
-                newFullLines[-1]    += originLines[0]
-                if len(originLines) > 0:
-                    newFullLines += originLines[1:]
-                self._lines        = newFullLines
-                originPrefix       = options.prefix
-                prefixPosition     = newPrefixPosition
+            self._setPosition(drawPosition, True)
 
-        self._draw(self._position, False, True)
+        newScroll = scroll if scroll is not None else originScroll
 
-        self.setPosition(prefixPosition)
+        if newScroll == None:
+            drawPosition = CEditor.Position(0, 0)
+        else:
+            drawPosition = self.fromCanvPosition(CEditor.Position(newScroll, 0))
 
-        if options is not None:
-            self._options = options
+        if lines is not None or (options is not None and options.prefix != originPrefix):
+            if lines is not None:
+                originLines = lines
+            if options is not None and options.prefix != originPrefix:
+                originPrefix = options.prefix
 
-        self._position.row   = 0
-        self._position.col   = 0
-        self._lines          = originLines
+            fullLines            = originPrefix.split("\n")
+            prefixPosition       = CEditor.Position(len(fullLines) - 1, len(fullLines[-1]))
+            fullLines[-1]       += originLines[0]
+            if len(self._lines) > 0:
+                fullLines += originLines[1:]
+            self._options.prefix = ""
+            self._lines          = fullLines
+
+            drawPosition = self._safePosition(drawPosition)
+
+
+        endDrawPosition = None
+        if height != None:
+            endDrawCanvPosition = self.toCanvPosition(drawPosition)
+            endDrawCanvPosition.row += height
+            endDrawCanvPosition.col  = 0
+            endDrawPosition = self.fromCanvPosition(endDrawCanvPosition)
+
+        self._position = drawPosition
+        self._draw(self._position, False, False, endDrawPosition)
+
+        self._writer.flush()
+
+
+        newScrollPosition = CEditor.Position(newScroll if newScroll is not None else 0, 0)
+        if newScroll is None or newScrollPosition.less(prefixPosition):
+            self._setPosition(prefixPosition, True)
+            self._position = CEditor.Position()
+            if newScroll is not None:
+                self._scroll   = newScroll
+        else:
+            self._setPosition(newScrollPosition, True)
+            self._position.row  = newScroll - prefixPosition.row
+            self._position.col  = 0
+            self._scroll        = newScroll
+
+
         self._options.prefix = originPrefix
+        self._lines = originLines
 
-        if lines is not None:
-            self._draw(self._position, True)
-            self._lines = lines
-            self._draw(self._position, False)
+        if position is None:
+            originPosition = self._safePosition(originPosition)
+        else:
+            originPosition = self._safePosition(position)
 
-        self.setPosition(originPosition, True)
+        self._setPosition(originPosition, True)
+
 
 
     def _isResizeStripLineMode(self):
@@ -283,6 +332,9 @@ class CEditor(CEditorBase):
         else:
             return self._options.width
 
+    def _canvHeight(self):
+        return int(os.get_terminal_size().lines)
+
     def _outputCol(self, position = None):
         if position is None:
             position = self._position;
@@ -296,21 +348,59 @@ class CEditor(CEditorBase):
         width     = self._width()
         return outputCol % width
 
+    def _isHeightOverflow(self):
+        position = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
+        canvPosition = self.toCanvPosition(position, True)
+        return canvPosition.row >= self._canvHeight()
+
     def _reset(self):
         self._stop     = False
-        #self._lines    = [""]
         self._position = CEditor.Position()
 
     def _isAutoFillMode(self):
         return self._options.width == 0
 
-    def _draw(self, position, clear, flush = False):
-        width                = self._width()
-        currentPosition      = CEditor.Position(position.row, position.col)
+    def _draw(self, position, clear, flush = False, endPosition = None, test = False):
+        width                 = self._width()
+        currentPosition       = CEditor.Position(position.row, position.col)
         resultOffsetPosition = CEditor.Position(0, self._canvCol(position))
         for row in range(position.row, len(self._lines)):
+            if endPosition is not None:
+                if not CEditor.Position(row, 0).less(endPosition):
+                    break
+
             currentPosition.row = row
             currentPosition.col = position.col if row == position.row else 0
+
+
+            if clear and self._isAutoFillMode():
+                if row != position.row:
+                    movePosition = CEditor.Position(1, -resultOffsetPosition.col)
+                    self._moveScreenPostion(movePosition, False)
+                    resultOffsetPosition.row += 1
+                    resultOffsetPosition.col = 0
+
+                lineLength   = len(self._lines[row]) - currentPosition.col
+                offsetCol    = self._canvCol(currentPosition)
+                outputLength = lineLength + offsetCol
+
+                self._writer.clearLine()
+
+                currentPosition.col += width - (currentPosition.col % width)
+                for line in range(0, outputLength // width):
+                    if endPosition is not None:
+                        if not currentPosition.less(endPosition):
+                            break
+
+                    movePosition = CEditor.Position(1, -resultOffsetPosition.col)
+                    self._moveScreenPostion(movePosition, False)
+                    resultOffsetPosition.row += 1
+                    resultOffsetPosition.col = 0
+                    self._writer.clearLine(True)
+                    currentPosition.col += width
+
+                continue
+
 
             if row != position.row:
                 offsetCol    = self._canvCol( CEditor.Position(currentPosition.row-1, len(self._lines[currentPosition.row-1])) )
@@ -319,8 +409,13 @@ class CEditor(CEditorBase):
                 resultOffsetPosition.row += 1
                 resultOffsetPosition.col = 0
 
+
             startCol = currentPosition.col
             for col in range(currentPosition.col, len(self._lines[row])):
+                if endPosition is not None:
+                    if not CEditor.Position(row, col).less(endPosition):
+                        break
+
                 currentPosition.col = col
                 resultOffsetPosition.col += 1
                 if clear:
@@ -337,6 +432,11 @@ class CEditor(CEditorBase):
                     self._writer.write(self._lines[row][col])
                     if issel:
                         self._writer.stopSelection()
+
+                if endPosition is not None:
+                    if not CEditor.Position(row, col+1).less(endPosition):
+                        break
+
 
                 nextPosition = CEditor.Position(currentPosition.row, currentPosition.col+1)
                 canvCol = self._canvCol(nextPosition)
@@ -363,7 +463,7 @@ class CEditor(CEditorBase):
     def getPosition(self):
         return CEditor.Position(self._position.row, self._position.col)
 
-    def toCanvPosition(self, position):
+    def toCanvPosition(self, position, includeAllPrefix = False):
         position = CEditor.Position(position.row, position.col)
         if position.col < 0:
             position.col = 0
@@ -377,14 +477,15 @@ class CEditor(CEditorBase):
             position.col = len(self._lines[position.row])
 
         canvPosition = CEditor.Position(0, 0)
+
         for row in range(0, position.row):
-            canvPosition.row += self._canvSubrow( CEditor.Position(row, len(self._lines[row])), True)
+            canvPosition.row += self._canvSubrow( CEditor.Position(row, len(self._lines[row])), True, includeAllPrefix)
             canvPosition.row += 1
-        canvPosition.row += self._canvSubrow( CEditor.Position(position.row, position.col), True )
+        canvPosition.row += self._canvSubrow( CEditor.Position(position.row, position.col), True, includeAllPrefix)
         canvPosition.col  = self._canvCol( CEditor.Position(position.row, position.col) )
         return canvPosition
 
-    def fromCanvPosition(self, canvPosition):
+    def fromCanvPosition(self, canvPosition, includeAllPrefix = False):
         width               = self._width()
         canvPosition        = CEditor.Position(canvPosition.row, canvPosition.col)
         if canvPosition.row < 0:
@@ -406,21 +507,21 @@ class CEditor(CEditorBase):
         for currentRow in range(0, len(self._lines)):
             if currentRow == len(self._lines) - 1:
                 break;
-            subrows = self._canvSubrow( CEditor.Position(currentRow, len(self._lines[currentRow])), True )
+            subrows = self._canvSubrow( CEditor.Position(currentRow, len(self._lines[currentRow])), True, includeAllPrefix)
             if currentCanvRow + subrows + 1 > canvPosition.row:
                 break
             currentCanvRow += subrows
             currentCanvRow += 1
 
         currentOutputPrefix = self._outputCol( CEditor.Position(currentRow, 0) )
-        currentCanvRow     += currentOutputPrefix // width
+        currentCanvRow     += self._canvSubrow( CEditor.Position(currentRow, 0), True, includeAllPrefix)
         currentCanvCol     += currentOutputPrefix % width
         if currentCanvRow > canvPosition.row:
             return CEditor.Position(0, 0)
 
         canvRowOffset = canvPosition.row - currentCanvRow
         if canvRowOffset != 0:
-            lineSubRow = self._canvSubrow( CEditor.Position(currentRow, len(self._lines[currentRow])) )
+            lineSubRow = self._canvSubrow( CEditor.Position(currentRow, len(self._lines[currentRow])), True, includeAllPrefix)
             if canvRowOffset > lineSubRow:
                 return CEditor.Position(currentRow, len(self._lines[currentRow]))
 
@@ -431,20 +532,18 @@ class CEditor(CEditorBase):
 
     def position(self, position = None):
         if position is not None:
-            self.setPosition(position, True)
+            self._setPosition(position, True)
         return CEditor.Position(self._position.row, self._position.col)
 
-
-
-    def setPosition(self, position, flush = False, test = False):
+    def _setPosition(self, position, flush = False, test = False):
         position       = self._safePosition(position)
         self._position = self._safePosition(self._position)
 
         direct             = position.row > self._position.row or (position.row == self._position.row and position.col >=  self._position.col)
         if direct:
-            self.setPositionFront(position, test)
+            self._setPositionFront(position, test)
         else:
-            self.setPositionBack(position, test)
+            self._setPositionBack(position, test)
         if flush:
             self._writer.flush()
 
@@ -464,79 +563,53 @@ class CEditor(CEditorBase):
 
  
 
-    def setPositionFront(self, position, test):
+    def _setPositionFront(self, position, test):
         width              = self._width()
         startOffsetCol     = self._canvCol(self._position)
         endOffsetCol       = self._canvCol(position)
-        canvOffsetPosition = CEditor.Position(0, 0)
+        canvOff_setPosition = CEditor.Position(0, 0)
 
         for row in range(self._position.row, position.row + 1):
-            canvOffsetPosition.row += 1 if row != self._position.row else 0
+            canvOff_setPosition.row += 1 if row != self._position.row else 0
             length                  = len(self._lines[row])
             if row == self._position.row:
                 length -= self._position.col
                 length += startOffsetCol
             if row == position.row:
                 length -= len(self._lines[row]) - position.col
-            canvOffsetPosition.row += length // width
+            canvOff_setPosition.row += length // width
 
-        canvOffsetPosition.col = endOffsetCol - startOffsetCol;
+        canvOff_setPosition.col = endOffsetCol - startOffsetCol;
 
-        self._moveScreenPostion(canvOffsetPosition)
+        self._moveScreenPostion(canvOff_setPosition)
 
         self._position.row = position.row
         self._position.col = position.col
         pass
 
-    def setPositionBack(self, position, test):
+    def _setPositionBack(self, position, test):
         width              = self._width()
         startOffsetCol     = self._canvCol(self._position)
         endOffsetCol       = self._canvCol(position)
-        canvOffsetPosition = CEditor.Position(0, 0)
+        canvOff_setPosition = CEditor.Position(0, 0)
 
         for row in range(self._position.row, position.row - 1, -1):
-            canvOffsetPosition.row -= 1 if row != self._position.row else 0
+            canvOff_setPosition.row -= 1 if row != self._position.row else 0
             length                  = len(self._lines[row])
             if row == position.row:
                 length -= position.col
                 length += endOffsetCol
             if row == self._position.row:
                 length -= len(self._lines[row]) - self._position.col
-            canvOffsetPosition.row -= length // width
+            canvOff_setPosition.row -= length // width
 
-        canvOffsetPosition.col = endOffsetCol - startOffsetCol;
+        canvOff_setPosition.col = endOffsetCol - startOffsetCol;
 
-        self._moveScreenPostion(canvOffsetPosition)
+        self._moveScreenPostion(canvOff_setPosition)
 
         self._position.row = position.row
         self._position.col = position.col
 
-
-    def _put(self, key):
-        width     = self._width()
-        outputCol = self._outputCol()
-        canvCol   = self._canvCol()
-
-        origLine                        = self._lines[self._position.row]
-        leftText                        = self._lines[self._position.row][:self._position.col]
-        rightText                       = self._lines[self._position.row][self._position.col:]
-
-        if False and outputCol + len(rightText) + 1 < width:
-            self._lines[self._position.row] = leftText + key.key + rightText
-            self._writer.write(key.key)
-            self._position.col += 1
-            for c in rightText:
-                self._writer.write(c)
-            for c in rightText:
-                self._writer.writeKey(CEditor.Key("", ["Left"]))
-            self._writer.flush()
-        else:
-            self._draw(self._position, True)
-            self._lines[self._position.row] = leftText + key.key + rightText
-            self._draw(self._position, False)
-            self.setPosition(CEditor.Position(self._position.row, self._position.col+1), True)
-
-        self._clearSel()
 
     def _moveScreenPostion(self, offset, editMode = False, flush = False):
         if offset.row >= 0:
@@ -556,9 +629,6 @@ class CEditor(CEditorBase):
         if flush:
             self._writer.flush()
 
-
-    def _pressChar(self, key):
-        self._put(key)
 
     def _pressCtl(self, key):
         if key.ckeys == ["Left"]:
@@ -588,60 +658,258 @@ class CEditor(CEditorBase):
         if key.isKeys(["Shift", "Down"]):
             self._pressSelDown()
 
-    def _pressEnter(self):
-        leftText                        = self._lines[self._position.row][:self._position.col]
-        rightText                       = self._lines[self._position.row][self._position.col:]
-        self._draw(self._position, True, True)
 
-        self._lines[self._position.row] = leftText
-        self._lines.insert(self._position.row+1, rightText)
-        self._draw(self._position, False, True)
-        self.setPosition(CEditor.Position(self._position.row+1, 0), True)
+    class EnvSwitcher:
+        def __init__(self, editor, lines = None, prefix = None, restore = True):
+            self._editor = editor
+            self._lines = lines
+            self._prefix = prefix
+            self._restore = restore
+        def __enter__(self):
+            if self._lines is not None:
+                self._originLines = self._editor._lines
+                self._editor._lines = self._lines
+            if self._prefix is not None:
+                self._originPrefix = self._editor._options.prefix
+                self._editor._options.prefix = self._prefix
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            if not self._restore:
+                return
+            if self._lines is not None:
+                self._editor._lines = self._originLines
+            if self._prefix is not None:
+                self._editor._options.prefix = self._originPrefix
+
+    def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False, test = False):
+        envSwitcher     = CEditor.EnvSwitcher(self, lines, options.prefix if options is not None else None)
+        height          = self._canvHeight()
+
+        NEW_SCROLL      = 1
+        SCROLL          = 2
+        WITHOUT_SCROLL  = 3
+
+        mode            = WITHOUT_SCROLL
+
+        newFullPrefixCanvPosition   = None
+        newFullCanvPosition         = None
+        newFullEndCanvPosition      = None
+        fullEndCanvPosition         = None
+
+        if lines == None:
+            lines = self._lines
+
+        if newPosition == None:
+            newPosition = self._position.clone()
+
+
+        def calcNewScroll():
+            class Result:
+                def __init__(self):
+                    self.scroll   = 0
+                    self.position = CEditor.Position()
+
+            result = Result()
+
+            currectBeginScrollRow = self._scroll if self._scroll is not None else 0
+            currectEndScrollRow   = currectBeginScrollRow + height
+
+            if currectBeginScrollRow >= newFullEndCanvPosition.row:
+                currectBeginScrollRow = newFullEndCanvPosition.row - 1
+                currectEndScrollRow   = currectBeginScrollRow + height
+
+            if moveScroll:
+                if newFullCanvPosition.row <= newFullPrefixCanvPosition.row:
+                    result.scroll = 0
+                elif newFullCanvPosition.row >= currectEndScrollRow:
+                    result.scroll = newFullCanvPosition.row - height + 1
+                elif newFullCanvPosition.row < currectBeginScrollRow:
+                    result.scroll = newFullCanvPosition.row
+                else:
+                    result.scroll = currectBeginScrollRow
+
+                result.scroll   = max(result.scroll, 0)
+                result.position = newPosition
+            else:
+                if newFullCanvPosition.row < currectBeginScrollRow:
+                    restoreCanvPosition = newFullCanvPosition.clone()
+                    restoreCanvPosition.row = currectBeginScrollRow
+                    with envSwitcher:
+                        restorPosition = self.fromCanvPosition(restoreCanvPosition, True)
+                        restorPosition = self._safePosition(restorPosition)
+                    result.position = restorPosition
+                elif newFullCanvPosition.row >= currectEndScrollRow:
+                    restoreCanvPosition = newFullCanvPosition.clone()
+                    restoreCanvPosition.row = currectEndScrollRow - 1
+                    with envSwitcher:
+                        restorPosition = self.fromCanvPosition(restoreCanvPosition, True)
+                        restorPosition = self._safePosition(restorPosition)
+                    result.position = restorPosition
+                else:
+                    result.position = newPosition.clone()
+
+            return result
+
+
+        with envSwitcher:
+            newPosition               = self._safePosition(newPosition)
+            newFullCanvPosition       = self.toCanvPosition(newPosition, True)
+            newFullPrefixCanvPosition = self.toCanvPosition(CEditor.Position(0, 0), True)
+
+            newEndPos               = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
+            newFullEndCanvPosition  = self.toCanvPosition(newEndPos, True)
+
+            isOverflow   = newFullEndCanvPosition.row + 1 >= self._canvHeight()
+
+            if self._scroll is None and isOverflow:
+                mode = NEW_SCROLL
+            elif self._scroll is not None:
+                mode = SCROLL
+
+        if mode == NEW_SCROLL:
+            endPos              = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
+            fullEndCanvPosition = self.toCanvPosition(endPos, True)
+
+            self._setPosition(endPos, False)
+
+            self._writer.write("\n")
+            self._writer.write("vvvvvvvv START SCROLL MODE vvvvvvvv")
+            self._writer.write("\n")
+
+            newScrollInfo = calcNewScroll()
+
+            self._update(options, lines, newScrollInfo.position, None, True, newScrollInfo.scroll, height, test)
+        elif mode == SCROLL:
+            newScrollInfo = calcNewScroll()
+            self._update(options, lines, newScrollInfo.position, None, isStart, newScrollInfo.scroll, height)
+        else:
+            self._update(options, lines, newPosition, None, isStart, None, height)
+            """
+            startPos = CEditor.Position()
+            self._setPosition(startPos)
+
+            self._draw(startPos, True)
+
+            self._lines = lines
+            self._draw(startPos, False)
+
+            self._setPosition(newPosition, True)
+            """
+
+        if flush:
+            self._writer.flush()
+
+
+    def _pressChar(self, key):
+        lines       = self._lines.copy()
+        leftText    = lines[self._position.row][:self._position.col]
+        rightText   = lines[self._position.row][self._position.col:]
+        lines[self._position.row] = leftText + key.key + rightText
+
+        newPos      = self._position.clone()
+        newPos.col += 1
+
+        self._redrawWithScroll(None, lines, newPos, True, False, True)
         self._clearSel()
 
+
+    def _pressEnter(self):
+        lines                     = self._lines.copy()
+        leftText                  = lines[self._position.row][:self._position.col]
+        rightText                 = lines[self._position.row][self._position.col:]
+        lines[self._position.row] = leftText
+        lines.insert(self._position.row+1, rightText)
+
+        newPos = self._position.clone()
+        newPos.row += 1
+        newPos.col  = 0
+
+        self._redrawWithScroll(None, lines, newPos, True, False, True)
+
+
     def _pressLeft(self, selectionHandle = True):
-        if self._position.col:
-            canvCol = self._canvCol(self._position)
-            if canvCol != 0:
-                self._position.col -= 1
-                self._writer.writeKey(CEditor.Key("", ["Left"]), True)
-            else:
-                self._position.col -= 1
-                width = self._width()
-                canvOffset = CEditor.Position(-1, width-1)
-                self._moveScreenPostion(canvOffset, False, True)
+        newPos = self._position.clone()
+        if newPos.col:
+            newPos.col -= 1
+        elif newPos.row:
+            newPos.row -= 1
+            newPos.col =  len(self._lines[newPos.row])
+        else:
+            return
+
+        self._redrawWithScroll(None, None, newPos, True, False, True)
+
         if selectionHandle:
             self._clearSel()
 
+
     def _pressRight(self, selectionHandle = True):
-        if self._position.col < len(self._lines[self._position.row]):
-            canvCol = self._canvCol(self._position)
-            width = self._width()
-            if (canvCol+1) < width:
-                self._position.col += 1
-                self._writer.writeKey(CEditor.Key("", ["Right"]), True)
-            else:
-                self._position.col += 1
-                canvOffset = CEditor.Position(1, -(width-1))
-                self._moveScreenPostion(canvOffset, False, True)
+        newPos = self._position.clone()
+        if newPos.col < len(self._lines[newPos.row]):
+            newPos.col += 1
+        elif (newPos.row + 1) < len(self._lines):
+            newPos.row += 1
+            newPos.col =  0
+        else:
+            return
+
+        self._redrawWithScroll(None, None, newPos, True, False, True)
+
         if selectionHandle:
             self._clearSel()
+
+
+    def _pressUp(self, selectionHandle = True):
+        newCanvPos = self.toCanvPosition(self._position)
+        if newCanvPos.row != 0:
+            newCanvPos.row -= 1
+            newPos = self.fromCanvPosition(newCanvPos)
+            self._redrawWithScroll(None, None, newPos, True, False, True)
+
+        if selectionHandle:
+            self._clearSel()
+
+
+    def _pressDown(self, selectionHandle = True):
+        endPos     = CEditor.Position(len(self._lines) - 1, len(self._lines[-1]))
+        endCanvPos = self.toCanvPosition(endPos)
+        newCanvPos = self.toCanvPosition(self._position)
+        if newCanvPos.row < endCanvPos.row:
+            newCanvPos.row += 1
+            newPos = self.fromCanvPosition(newCanvPos)
+            self._redrawWithScroll(None, None, newPos, True, False, True)
+
+        if selectionHandle:
+            self._clearSel()
+
+
+    def _pressHome(self):
+        self._redrawWithScroll(None, None, CEditor.Position(self._position.row, 0), True, False, True)
+        self._clearSel()
+
+
+    def _pressEnd(self):
+        self._redrawWithScroll(None, None, CEditor.Position(self._position.row, len(self._lines[self._position.row])), True, False, True)
+        self._clearSel()
+
 
     def _pressBackspace(self):
         if self._position.row == 0 and self._position.col == 0:
             return
         if self._position.col != 0:
-            self.setPosition(CEditor.Position(self._position.row, self._position.col-1), True)
-            self._draw(self._position, True, True)
-            leftText                        = self._lines[self._position.row][:self._position.col]
-            rightText                       = self._lines[self._position.row][self._position.col+1:]
-            self._lines[self._position.row] = leftText + rightText
+            lines                     = self._lines.copy()
+            leftText                  = lines[self._position.row][:self._position.col-1]
+            rightText                 = lines[self._position.row][self._position.col:]
+            lines[self._position.row] = leftText + rightText
+            newPos                    = self._position.clone()
+            newPos.col               -= 1
         else:
-            self.setPosition(CEditor.Position(self._position.row-1, 999999999), True)
-            self._draw(self._position, True)
-            self._lines[self._position.row] += self._lines[self._position.row+1]
-            del self._lines[self._position.row+1]
-        self._draw(self._position, False, True)
+            lines                        = self._lines.copy()
+            lines[self._position.row-1] += lines[self._position.row]
+            del lines[self._position.row]
+            newPos                       = CEditor.Position(self._position.row-1, len(self._lines[self._position.row-1]) )
+
+        self._redrawWithScroll(None, lines, newPos, True, False, True)
+
         self._clearSel()
 
 
@@ -652,7 +920,7 @@ class CEditor(CEditorBase):
             ls = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
             rs = self._selection[1] if self._selection[0].less(self._selection[1]) else self._selection[0]
 
-            self.setPosition(ls)
+            self._setPosition(ls)
 
             self._draw(self._position, True)
 
@@ -678,58 +946,36 @@ class CEditor(CEditorBase):
 
 
     def _pressDelMove(self):
-        if self._position.row == len(self._lines) - 1 and self._position.col == len(self._lines[-1]):
+        if self._position.row >= len(self._lines) - 1 and self._position.col >= len(self._lines[-1]):
             return
         if self._position.col != len(self._lines[self._position.row]):
-            self._draw(self._position, True, True)
-            leftText                        = self._lines[self._position.row][:self._position.col]
-            rightText                       = self._lines[self._position.row][self._position.col+1:]
-            self._lines[self._position.row] = leftText + rightText
+            lines                     = self._lines.copy()
+            leftText                  = lines[self._position.row][:self._position.col]
+            rightText                 = lines[self._position.row][self._position.col+1:]
+            lines[self._position.row] = leftText + rightText
         else:
-            self._draw(self._position, True)
-            self._lines[self._position.row] += self._lines[self._position.row+1]
-            del self._lines[self._position.row+1]
-        self._draw(self._position, False, True)
+            lines                      = self._lines.copy()
+            lines[self._position.row] += lines[self._position.row+1]
+            del lines[self._position.row+1]
 
-    def _canvSubrow(self, position, includeMultilinePrefix = False):
+        self._redrawWithScroll(None, lines, None, True, False, True)
+
+    def _canvSubrow(self, position, includeMultilinePrefix = False, includeAllPrefix = False):
         if position.row != 0:
             return position.col // self._width()
         else:
-            if includeMultilinePrefix:
+            offset = 0
+            if includeAllPrefix or includeMultilinePrefix:
+                if includeAllPrefix:
+                    prefixLines = self._options.prefix.split("\n")
+                    for i in range(0, len(prefixLines)-1):
+                        offset += len(prefixLines[i]) // self._width()
+                        offset += 1
                 canvStartCol = self._outputCol(CEditor.Position(0,0))
             else:
                 canvStartCol = self._canvCol(CEditor.Position(0,0))
-            return (canvStartCol + position.col) // self._width()
+            return ((canvStartCol + position.col) // self._width()) + offset
 
-    def _pressUp(self, selectionHandle = True):
-        canvPos      = self.toCanvPosition(self._position)
-        origCanvPos  = CEditor.Position(canvPos.row, canvPos.col)
-        canvPos.row -= 1
-        position     = self.fromCanvPosition(canvPos)
-        newCanvPos   = self.toCanvPosition(position)
-        if origCanvPos.row != newCanvPos.row:
-            self.setPosition(position, True, position.row == 0)
-        if selectionHandle:
-            self._clearSel()
-
-    def _pressDown(self, selectionHandle = True):
-        canvPos      = self.toCanvPosition(self._position)
-        origCanvPos  = CEditor.Position(canvPos.row, canvPos.col)
-        canvPos.row += 1
-        position     = self.fromCanvPosition(canvPos)
-        newCanvPos   = self.toCanvPosition(position)
-        if origCanvPos.row != newCanvPos.row:
-            self.setPosition(position, True, position.row == 0)
-        if selectionHandle:
-            self._clearSel()
-
-    def _pressHome(self):
-        self.setPosition(CEditor.Position(self._position.row, 0), True)
-        self._clearSel()
-
-    def _pressEnd(self):
-        self.setPosition(CEditor.Position(self._position.row, len(self._lines[self._position.row])), True)
-        self._clearSel()
 
     def _clearSel(self):
         if self._selection[0] is None:
@@ -738,10 +984,10 @@ class CEditor(CEditorBase):
         currentPosition       = CEditor.Position(self._position.row, self._position.col)
         self._selection       = [None, None]
 
-        self.setPosition(redrawPosition)
+        self._setPosition(redrawPosition)
         self._draw(self._position, False, True)
 
-        self.setPosition(currentPosition, True)
+        self._setPosition(currentPosition, True)
 
     def _pressSelLeft(self):
         if self._selection[0] is None:
@@ -755,10 +1001,10 @@ class CEditor(CEditorBase):
         currentPosition = CEditor.Position(self._position.row, self._position.col)
         redrawPosition = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
 
-        self.setPosition(redrawPosition)
+        self._setPosition(redrawPosition)
         self._draw(self._position, False, True)
 
-        self.setPosition(currentPosition, True)
+        self._setPosition(currentPosition, True)
 
     def _pressSelRight(self):
         if self._selection[0] is None:
@@ -773,10 +1019,10 @@ class CEditor(CEditorBase):
 
         currentPosition = CEditor.Position(self._position.row, self._position.col)
 
-        self.setPosition(redrawPosition)
+        self._setPosition(redrawPosition)
         self._draw(self._position, False, True)
 
-        self.setPosition(currentPosition, True)
+        self._setPosition(currentPosition, True)
 
     def _pressSelUp(self):
         if self._selection[0] is None:
@@ -791,10 +1037,10 @@ class CEditor(CEditorBase):
 
         redrawPosition = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
 
-        self.setPosition(redrawPosition)
+        self._setPosition(redrawPosition)
         self._draw(self._position, False, True)
 
-        self.setPosition(currentPosition, True)
+        self._setPosition(currentPosition, True)
 
     def _pressSelDown(self):
         if self._selection[0] is None:
@@ -809,10 +1055,10 @@ class CEditor(CEditorBase):
 
         currentPosition = CEditor.Position(self._position.row, self._position.col)
 
-        self.setPosition(redrawPosition)
+        self._setPosition(redrawPosition)
         self._draw(self._position, False, True)
 
-        self.setPosition(currentPosition, True)
+        self._setPosition(currentPosition, True)
 
 
     def _pressUpFast(self):
@@ -838,7 +1084,7 @@ class CEditor(CEditorBase):
                 newPosition.col  = len(self._lines[newPosition.row])
                 newCanvCol       = self._canvCol(newPosition)
                 newPosition.col -= max(newCanvCol - canvCol, 0)
-        self.setPosition(newPosition, True, True)
+        self._setPosition(newPosition, True, True)
 
     def _onOutput(self, output):
         outputData = CEditor.OutputData(output)

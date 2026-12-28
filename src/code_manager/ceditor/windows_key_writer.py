@@ -148,6 +148,11 @@ class WindowsKeyWriter:
         if flush:
             self.flush()
 
+    def clearLine(self, flush = False):
+        self._deferred.append({"clearLine": True})
+        if flush:
+            self.flush()
+
     def startSelection(self, flush = False):
         self._attribute = SELECTION_ATTRIBUTE
 
@@ -212,7 +217,7 @@ class WindowsKeyWriter:
                 if "clear" in item and item["clear"]:
                     csbi = ConsoleScreenBufferInfo()
                     self._kernel32.GetConsoleScreenBufferInfo(self._output, ctypes.byref(csbi))
-                    pos = csbi.cursorPosition
+                    pos  = self._cursorPosition(position)
                     width = csbi.size.x
                     height = csbi.size.y
                     cells_to_clear = (width - pos.x) + width * (height - pos.y - 1)
@@ -224,12 +229,42 @@ class WindowsKeyWriter:
                         self._kernel32.FillConsoleOutputAttribute(
                             self._output, csbi.wAttributes, cells_to_clear, pos, ctypes.byref(written)
                         )
+                    position.clear()
+                if "clearLine" in item and item["clearLine"]:
+                    csbi = ConsoleScreenBufferInfo()
+                    self._kernel32.GetConsoleScreenBufferInfo(self._output, ctypes.byref(csbi))
+                    pos  = self._cursorPosition(position)
+                    width = csbi.size.x
+                    cells_to_clear = width - pos.x
+                    if cells_to_clear > 0:
+                        written = wintypes.DWORD(0)
+                        self._kernel32.FillConsoleOutputCharacterW(
+                            self._output, ' ', cells_to_clear, pos, ctypes.byref(written)
+                        )
+                        self._kernel32.FillConsoleOutputAttribute(
+                            self._output, csbi.wAttributes, cells_to_clear, pos, ctypes.byref(written)
+                        )
+                    position.clear()
 
             if not position.empty():
                 self._move(position)
                 position.clear()
 
             self._deferred = []
+
+    def _cursorPosition(self, position):
+        csbi = ConsoleScreenBufferInfo()
+        self._kernel32.GetConsoleScreenBufferInfo(self._output, ctypes.byref(csbi))
+        if not position.empty():
+            winpos = Coord()
+            winpos.x = csbi.cursorPosition.x + position.col
+            winpos.y = csbi.cursorPosition.y + position.row
+            res = self._kernel32.SetConsoleCursorPosition(self._output, winpos)
+            if res == 0:
+                winpos.x = 0
+                self._kernel32.SetConsoleCursorPosition(self._output, winpos)
+            csbi.cursorPosition = winpos
+        return csbi.cursorPosition
 
     def _move(self, position):
         csbi = ConsoleScreenBufferInfo()
