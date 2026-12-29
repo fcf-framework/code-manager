@@ -770,11 +770,10 @@ class CEditor(CEditorBase):
 
             isOverflow   = newFullEndCanvPosition.row + 1 >= self._canvHeight()
 
-            if not WIN_CMD_MODE:
-                if self._scroll is None and isOverflow:
-                    mode = NEW_SCROLL
-                elif self._scroll is not None:
-                    mode = SCROLL
+            if self._scroll is None and isOverflow:
+                mode = NEW_SCROLL
+            elif self._scroll is not None:
+                mode = SCROLL
 
         if mode == NEW_SCROLL:
             endPos              = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
