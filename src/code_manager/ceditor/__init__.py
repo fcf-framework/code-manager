@@ -790,9 +790,24 @@ class CEditor(CEditorBase):
             self._update(options, lines, newScrollInfo.position, None, True, newScrollInfo.scroll, height)
         elif mode == SCROLL:
             newScrollInfo = calcNewScroll()
-            self._update(options, lines, newScrollInfo.position, None, isStart, newScrollInfo.scroll, height)
+            isUpdateMode = ( isStart or
+                             self._lines != lines or
+                             (options is not None and options.prefix != self._options.prefix) or
+                             self._scroll != newScrollInfo.scroll
+                           )
+            if isUpdateMode:
+                self._update(options, lines, newScrollInfo.position, None, isStart, newScrollInfo.scroll, height)
+            else:
+                self._setPosition(newScrollInfo.position, True)
         else:
-            self._update(options, lines, newPosition, None, isStart, None, height)
+            isUpdateMode = ( isStart or
+                             self._lines != lines or
+                             (options is not None and options.prefix != self._options.prefix)
+                           )
+            if isUpdateMode:
+                self._update(options, lines, newPosition, None, isStart, None, height)
+            else:
+                self._setPosition(newPosition, True)
             """
             startPos = CEditor.Position()
             self._setPosition(startPos)
