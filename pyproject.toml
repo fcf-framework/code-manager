@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "code-manager"
+name = "fcf-code-manager"
 version = "1.0.0"
 description = "CLI tool neural network client for code management"
 license = "GPL-3.0-only"
