@@ -271,7 +271,6 @@ code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
 {
     "trace_error": false,
     "client": {
-        "engine": "ollama",
         "ollama_host": "http://localhost:11434",
         "num_ctx": 8192,
         "temperature": 0.1
