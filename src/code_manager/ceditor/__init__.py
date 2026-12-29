@@ -802,8 +802,8 @@ class CEditor(CEditorBase):
             self._setPosition(newPosition, True)
             """
 
-        if flush:
-            self._writer.flush()
+        #if flush:
+        #    self._writer.flush()
 
 
     def _pressChar(self, key):

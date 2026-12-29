@@ -33,6 +33,7 @@ class PosixKeyWriter:
     }
 
     def __init__(self, onOutput = None):
+        self._buffer = ""
         self._onOutputCallback = onOutput
 
     def graySection(self):
@@ -52,18 +53,19 @@ class PosixKeyWriter:
 
     def write(self, content, flush = False):
         if len(content) != 0:
-            sys.stdout.write(content)
+            self._buffer += content
             if self._onOutputCallback is not None:
                 self._onOutputCallback(content)
         if flush:
-            sys.stdout.flush()
+            self.flush()
 
     def writeKey(self, key, flush = False):
         content = self._key(key)
         self.write(content, flush)
 
     def flush(self):
-        #log(f"FLUSH {"".join(traceback.format_stack())}")
+        sys.stdout.write(self._buffer)
+        self._buffer = ""
         sys.stdout.flush()
 
     def _key(self, key):
