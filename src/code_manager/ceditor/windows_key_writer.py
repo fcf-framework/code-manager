@@ -184,37 +184,64 @@ class WindowsKeyWriter:
 
         cursorHider = CursorHider(self._output, self._kernel32)
         with cursorHider:
-            position = CEditorBase.Position()
+            position   = CEditorBase.Position()
+            content    = ""
+            contentAtt = self._defaultAttribute
+
+            def appendContent(newContent, newAttr):
+                nonlocal content, contentAtt
+                if contentAtt != newAttr:
+                    flushContent()
+                content    += newContent
+                contentAtt = newAttr
+
+            def flushContent():
+                nonlocal content, contentAtt
+                if len(content) == 0:
+                    return
+                written = wintypes.DWORD(0)
+                if contentAtt != self._defaultAttribute:
+                    selectionSection = SelectionSection(self._output, self._kernel32)
+                    with selectionSection:
+                        self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
+                else:
+                    self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
+                log(f"'{content}'")
+                contentAtt = self._defaultAttribute
+                content    = ""
+
+
+            def flushPosition():
+                nonlocal position
+                if not position.empty():
+                    log(f"POS: {position.row} {position.col}")
+                    self._move(position)
+                    position.clear()
+ 
 
             for item in self._deferred:
                 if "content" in item:
-                    if not position.empty():
-                        self._move(position)
-                        position.clear()
-                    written = wintypes.DWORD(0)
-                    if "attributes" in item and item["attributes"] != self._defaultAttribute:
-                        selectionSection = SelectionSection(self._output, self._kernel32)
-                        with selectionSection:
-                            self._kernel32.WriteConsoleW(self._output, item["content"], len(item["content"]), ctypes.byref(written), None)
-                    else:
-                        self._kernel32.WriteConsoleW(self._output, item["content"], len(item["content"]), ctypes.byref(written), None)
+                    flushPosition()
+                    appendContent(item["content"], item["attributes"] if "attributes" in item else self._defaultAttribute)
                 if "key" in item:
                     if item["key"].isKeys(["Enter"]):
-                        if not position.empty():
-                            self._move(position)
-                            position.clear()
-                        content = "\n"
-                        written = wintypes.DWORD(0)
-                        self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
+                        flushPosition()
+                        appendContent("\n", self._defaultAttribute)
                     elif item["key"].isKeys(["Left"]):
+                        flushContent()
                         position.col -= 1
                     elif item["key"].isKeys(["Right"]):
+                        flushContent()
                         position.col += 1
                     elif item["key"].isKeys(["Down"]):
+                        flushContent()
                         position.row += 1
                     elif item["key"].isKeys(["Up"]):
+                        flushContent()
                         position.row -= 1
                 if "clear" in item and item["clear"]:
+                    flushPosition()
+                    flushContent()
                     csbi = ConsoleScreenBufferInfo()
                     self._kernel32.GetConsoleScreenBufferInfo(self._output, ctypes.byref(csbi))
                     pos  = self._cursorPosition(position)
@@ -231,6 +258,8 @@ class WindowsKeyWriter:
                         )
                     position.clear()
                 if "clearLine" in item and item["clearLine"]:
+                    flushPosition()
+                    flushContent()
                     csbi = ConsoleScreenBufferInfo()
                     self._kernel32.GetConsoleScreenBufferInfo(self._output, ctypes.byref(csbi))
                     pos  = self._cursorPosition(position)
@@ -246,9 +275,8 @@ class WindowsKeyWriter:
                         )
                     position.clear()
 
-            if not position.empty():
-                self._move(position)
-                position.clear()
+            flushPosition()
+            flushContent()
 
             self._deferred = []
 
