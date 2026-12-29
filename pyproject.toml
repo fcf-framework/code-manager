@@ -12,7 +12,7 @@ authors = [
     { name = "VladimirMarkin", email = "v.o.markin221@gmail.com" },
 ]
 readme = "README.md"
-requires-python = ">=3.6"
+requires-python = ">=3.8"
 dependencies = [
   "requests",
   "tiktoken",
