@@ -277,7 +277,7 @@ code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
         "temperature": 0.1
     },
     "prompts": {
-        "system_behavior": "You are a programming assistant..."
+        "my_prompt": "You are a programming assistant..."
     }
 }
 ```
