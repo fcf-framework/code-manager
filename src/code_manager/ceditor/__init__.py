@@ -68,6 +68,7 @@ class CEditor(CEditorBase):
         self._lastChangeWidthTime   = None
         self._lastChangeWidthValue  = None
         self._selection             = [None, None]
+        self._lastSelection         = [None, None]
         self._run                   = False
         self._lines                 = [""]
         self._scroll                = None
@@ -790,19 +791,39 @@ class CEditor(CEditorBase):
             self._update(options, lines, newScrollInfo.position, None, True, newScrollInfo.scroll, height)
         elif mode == SCROLL:
             newScrollInfo = calcNewScroll()
+            isSelectionNotModify = (
+                                        ( self._lastSelection[0] is None and self._selection[0] is None ) or
+                                        ( self._lastSelection[0] is not None and
+                                          self._selection[0] is not None and
+                                          self._lastSelection[0].equal(self._selection[0]) and
+                                          self._lastSelection[1].equal(self._selection[1])
+                                        )
+                                   )
+            isSelectionModify = not isSelectionNotModify
             isUpdateMode = ( isStart or
                              self._lines != lines or
                              (options is not None and options.prefix != self._options.prefix) or
-                             self._scroll != newScrollInfo.scroll
+                             self._scroll != newScrollInfo.scroll or
+                             isSelectionModify
                            )
             if isUpdateMode:
                 self._update(options, lines, newScrollInfo.position, None, isStart, newScrollInfo.scroll, height)
             else:
                 self._setPosition(newScrollInfo.position, True)
         else:
+            isSelectionNotModify = (
+                                        ( self._lastSelection[0] is None and self._selection[0] is None ) or
+                                        ( self._lastSelection[0] is not None and
+                                          self._selection[0] is not None and
+                                          self._lastSelection[0].equal(self._selection[0]) and
+                                          self._lastSelection[1].equal(self._selection[1])
+                                        )
+                                   )
+            isSelectionModify = not isSelectionNotModify
             isUpdateMode = ( isStart or
                              self._lines != lines or
-                             (options is not None and options.prefix != self._options.prefix)
+                             (options is not None and options.prefix != self._options.prefix) or
+                             isSelectionModify
                            )
             if isUpdateMode:
                 self._update(options, lines, newPosition, None, isStart, None, height)
@@ -820,6 +841,10 @@ class CEditor(CEditorBase):
             self._setPosition(newPosition, True)
             """
 
+        self._lastSelection = [None, None]
+        if self._selection[0] is not None:
+            self._lastSelection[0] = self._selection[0].clone()
+            self._lastSelection[1] = self._selection[1].clone()
         #if flush:
         #    self._writer.flush()
 

@@ -38,3 +38,7 @@ class CEditorBase:
         def less(self, position):
             return self.row < position.row or (self.row == position.row and self.col < position.col)
 
+        def equal(self, position):
+            return self.row == position.row and self.col == position.col
+
+
