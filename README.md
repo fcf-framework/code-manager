@@ -23,6 +23,10 @@ Code Manager is an interactive terminal client that connects to local LLM server
 ## Installation
 
 ```bash
+# Via pip
+pip install fcf-code-manager
+
+
 # Via pip (from the project root)
 pip install .
 
