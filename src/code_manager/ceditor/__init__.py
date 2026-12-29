@@ -12,7 +12,9 @@ import traceback
 
 from .ceditor_base import CEditorBase
 
-if os.name == "nt":
+WIN_CMD_MODE = os.name == "nt"
+
+if WIN_CMD_MODE:
     from .windows_key_reader import WindowsKeyReader as KeyReader
     from .windows_key_writer import WindowsKeyWriter as KeyWriter
 else:
@@ -768,10 +770,11 @@ class CEditor(CEditorBase):
 
             isOverflow   = newFullEndCanvPosition.row + 1 >= self._canvHeight()
 
-            if self._scroll is None and isOverflow:
-                mode = NEW_SCROLL
-            elif self._scroll is not None:
-                mode = SCROLL
+            if not WIN_CMD_MODE:
+                if self._scroll is None and isOverflow:
+                    mode = NEW_SCROLL
+                elif self._scroll is not None:
+                    mode = SCROLL
 
         if mode == NEW_SCROLL:
             endPos              = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
@@ -845,7 +848,12 @@ class CEditor(CEditorBase):
         else:
             return
 
-        self._redrawWithScroll(None, None, newPos, True, False, True)
+        newCanvPos = self.toCanvPosition(newPos)
+        canvPos = self.toCanvPosition(self._position)
+        if newCanvPos.row == canvPos.row:
+            self._setPosition(newPos, True)
+        else:
+            self._redrawWithScroll(None, None, newPos, True, False, True)
 
         if selectionHandle:
             self._clearSel()
@@ -861,7 +869,12 @@ class CEditor(CEditorBase):
         else:
             return
 
-        self._redrawWithScroll(None, None, newPos, True, False, True)
+        newCanvPos = self.toCanvPosition(newPos)
+        canvPos = self.toCanvPosition(self._position)
+        if newCanvPos.row == canvPos.row:
+            self._setPosition(newPos, True)
+        else:
+            self._redrawWithScroll(None, None, newPos, True, False, True)
 
         if selectionHandle:
             self._clearSel()
