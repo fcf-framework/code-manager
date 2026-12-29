@@ -70,7 +70,6 @@ class ExecuteAction(Action):
                 if result.returncode != 0:
                     self._print(data, self._objects.output.format(f"ERROR: The application finished with an error (code: {result.returncode})"))
         except Exception as e:
-            log(f"ERROR: {e}")
             raise e
 
     def _runStreamed(self, data, command):
@@ -114,6 +113,5 @@ class ExecuteAction(Action):
 
     def _print(self, data, msg):
         msg = str(msg) if msg is not None else ""
-        log(msg)
         self._objects.output.print(msg)
         data["content"] += msg+"\n"

@@ -54,7 +54,7 @@ def chatLoop(objects):
     except Exception as e:
         objects.output.firstLineError("Error initializing command history: ${{1}}$", e)
         objects.output.error("")
-        if objects.options.traceError:
+        if objects.options.trace_error:
             traceback.print_exc()
 
     customHistory = input_history.InputHistory(objects, "custom_history")
@@ -63,7 +63,7 @@ def chatLoop(objects):
     except Exception as e:
         objects.output.firstLineError("Error initializing command history: ${{1}}$", e)
         objects.output.error("")
-        if objects.options.traceError:
+        if objects.options.trace_error:
             traceback.print_exc()
 
     objects.editor = cmceditor.CMCEditor(objects, history, customHistory)
@@ -80,7 +80,7 @@ def chatLoop(objects):
         return
     except Exception as e:
         objects.output.firstLineError("An error occurred while selecting the default model: ${{1}}$", e)
-        if objects.options.traceError:
+        if objects.options.trace_error:
             traceback.print_exc()
         return
 
@@ -215,7 +215,7 @@ def chatLoop(objects):
         except Exception as e:
             objects.output.error("")
             objects.output.error("An error occurred: ${{1}}$",e)
-            if objects.options.traceError:
+            if objects.options.trace_error:
                 traceback.print_exc()
 
 def str2bool(v):
@@ -232,18 +232,18 @@ def main():
     defaultOptions = options.Options("")
 
     parser = argparse.ArgumentParser(description="code-manager.py [OPTIONS]")
-    parser.add_argument("-d", "--directory", help="Current directory", default=".")
-    parser.add_argument("-m", "--model", help="Model", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-ctx", type=int, help="Context window size (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_ctx"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-predict", type=int, help="Maximum number of tokens to predict (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_predict"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-thinking", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["thinking"]) + ")", type=str2bool, default=argparse.SUPPRESS)
     parser.add_argument("--trace-error", help="Add trace info for errors", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--test", help="Run tests", action='store_true')
-    args = parser.parse_args()
+    args = vars(parser.parse_args())
     if "help" in args:
         parser.print_help()
         sys.exit(0)
-    if args.test:
+    #tmp
+    args["directory"] = "."
+    if args["test"]:
         from code_manager.ceditor import unittest as ceditor_unittest
         loader = unittest.TestLoader()
         suite = unittest.TestSuite([
@@ -258,7 +258,7 @@ def main():
         sys.exit(0)
     objects = Objects()
     objects.output = Output.Output()
-    objects.options = options.Options(args.directory, args)
+    objects.options = options.Options(args["directory"], args)
     objects.options.loadConfig()
     objects.handler = Handler(objects)
     objects.engines = Engines(objects)

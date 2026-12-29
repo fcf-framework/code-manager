@@ -17,7 +17,7 @@ class EngineOllama(EngineMultiModelsBase):
         except Exception as e:
             objects.output.firstLineError("Error initializing command history: ${{1}}$", e)
             objects.output.error("")
-            if objects.options.traceError:
+            if objects.options.trace_error:
                 traceback.print_exc()
 
         super().__init__(objects, customHistory, "ollama_host", "ollama_key", "ollama_models_query_suffix", "ollama_chat_query_suffix")

@@ -15,7 +15,7 @@ class EngineLlama(EngineMultiModelsBase):
         except Exception as e:
             objects.output.firstLineError("Error initializing command history: ${{1}}$", e)
             objects.output.error("")
-            if objects.options.traceError:
+            if objects.options.trace_error:
                 traceback.print_exc()
 
         super().__init__(objects, customHistory, "llama_host", "llama_key", "llama_models_query_suffix", "llama_chat_query_suffix")
@@ -39,7 +39,7 @@ class EngineLlama(EngineMultiModelsBase):
  
         if self._objects.options.client["temperature"] != None:
             payload["temperature"] = self._objects.options.client["temperature"]
-        if self._objects.options.client["num_predict"] != None and self._objects.options.client["num_predict"] > 0:
+        if self._objects.options.client["num_predict"] != None:
             payload["max_tokens"] = self._objects.options.client["num_predict"]
         if self._objects.options.client["thinking"] != None:
             if version < 4:

@@ -4,6 +4,9 @@ import argparse
 from .jsonex import JsonParser
 from .Output import Output
 from .merge_dict import mergeDicts
+
+from .debug import log
+
 class Options:
     def __init__(self, a_directory, args = None):
         self.directory              = pathlib.Path(a_directory).resolve();
@@ -15,6 +18,11 @@ class Options:
 
     def options(self):
         return {
+                "trace_error": {
+                    "help":     "trace errors",
+                    "type":     "bool",
+                    "default":   False,
+                },
                 "client.engine": {
                     "help":     "Client engine",
                     "type":     "empty|string",
@@ -93,7 +101,7 @@ class Options:
                 "client.num_predict": {
                     "help":     "Maximum number of tokens to predict",
                     "type":     "empty|int",
-                    "default":  -1,
+                    "default":  None,
                 },
                 "client.temperature": {
                     "help":     "Temperature parameter for model",
@@ -166,6 +174,7 @@ class Options:
         return self._get(key.split("."), self)
 
     def _get(self, parts, obj):
+        parts = parts.copy()
         key = parts.pop(0)
         if isinstance(obj, dict):
             if len(parts):
@@ -186,14 +195,19 @@ class Options:
         return self._set(key.split("."), self, typeInfo["type"], value)
 
     def _set(self, parts, obj, typeName, value):
+        parts = parts.copy()
         key = parts.pop(0)
         if isinstance(obj, dict):
             if len(parts):
+                if key not in obj:
+                    obj[key] = {}
                 self._set(parts, obj[key], typeName, value)
             else:
                 obj[key] = self._toValue(typeName, value)
         else:
             if len(parts):
+                if not hasattr(obj, key):
+                    setattr(obj, key, {})
                 self._set(parts, getattr(obj, key), typeName, value)
             else:
                 setattr(obj, key, self._toValue(typeName, value))
@@ -245,9 +259,6 @@ class Options:
 
         defaultConfig = self.getDefaultConfig()
 
-        for key, item in self.options().items():
-            self._set(key.split("."), defaultConfig, item["type"], item["default"])
-
         homeConfigPath = pathlib.Path.home() / configPath
         homeConfig = self._loadConfig(output, homeConfigPath, True)
 
@@ -263,45 +274,29 @@ class Options:
 
 
     def _apply(self, config):
-        self.traceError = config["trace-error"]
+        opts = self.options()
+        for key, item in opts.items():
+            value  = self._get(key.split("."), config)
+            self._set(key.split("."), self, item["type"], value)
+
         if not (self._args is None) and "trace_error" in self._args:
-            self.traceError = self._args.trace_error
-        self.prompts = config["prompts"]
-        self.host    = config["host"].strip("/")
-
-        self.model = config["model"]
-        if not (self._args is None) and "model" in self._args:
-            self.model = self._args.model
-
-        self.client = config["client"]
-
-        if not (self._args is None) and "client_num_ctx" in self._args:
-            self.client["num_ctx"] = self._args.client_num_ctx
+            self.trace_error = self._args["trace_error"]
 
         if not (self._args is None) and "client_thinking" in self._args:
-            self.client["thinking"] = self._args.client_thinking
+            self.client["thinking"] = self._args["client_thinking"]
+
+        if not (self._args is None) and "client_num_ctx" in self._args:
+            self.client["num_ctx"] = self._args["client_num_ctx"]
 
         if not (self._args is None) and "client_num_predict" in self._args:
-            self.client["num_predict"] = self._args.client_num_predict
+            self.client["num_predict"] = self._args["client_num_predict"]
+
 
     def getDefaultConfig(self):
-        return {
-            "trace-error": False,
-            "default-vcs": "hg",
-            "model": "",
-            "default-model-params": {
-                "thinking": True
-            },
-            "client": {
-                "temperature":  0.1,
-                "num_predict":  -1,
-                "num_ctx":      4*1024,
-                "thinking":        False
-            },
-            "host": "http://localhost:11434",
-            "prompts":{
-            },
-        }
+        obj = {"client":{}, "prompts": {}}
+        for key, item in self.options().items():
+            self._set(key.split("."), obj, item["type"], item["default"])
+        return obj
 
     def _loadConfig(self, output, path, isDefault = False):
         config = {}

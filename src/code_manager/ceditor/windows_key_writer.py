@@ -206,7 +206,6 @@ class WindowsKeyWriter:
                         self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
                 else:
                     self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
-                log(f"'{content}'")
                 contentAtt = self._defaultAttribute
                 content    = ""
 
@@ -214,7 +213,6 @@ class WindowsKeyWriter:
             def flushPosition():
                 nonlocal position
                 if not position.empty():
-                    log(f"POS: {position.row} {position.col}")
                     self._move(position)
                     position.clear()
  
