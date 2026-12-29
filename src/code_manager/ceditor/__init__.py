@@ -181,7 +181,6 @@ class CEditor(CEditorBase):
 
 
     def updateWidth(self):
-        return
         newWidth = self._canvWidth()
         if newWidth == self._width():
             return
@@ -200,7 +199,9 @@ class CEditor(CEditorBase):
         self._lastChangeWidthValue  = None
         self._actualWidth           = newWidth
 
-        self._update(None, None, None, newWidth)
+        #def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False):
+
+        self._redrawWithScroll(None, None, None, True, False, True)
 
     def _update(self, options = None, lines = None, position = None, screenWidth = None, isStart = False, scroll = None, height = None):
         originPosition  = self._position.clone()
@@ -652,9 +653,9 @@ class CEditor(CEditorBase):
             self._pressBackspace()
         if key.ckeys == ["Del"]:
             self._pressDel()
-        if key.ckeys == ["Home"]:
+        if key.ckeys == ["Home"] or key.isKeys(["Ctrl", "Home"]) or key.isKeys(["Alt", "Home"]) :
             self._pressHome()
-        if key.ckeys == ["End"]:
+        if key.ckeys == ["End"] or key.isKeys(["Ctrl", "End"]) or key.isKeys(["Alt", "End"]):
             self._pressEnd()
         if key.isKeys(["Shift", "Right"]):
             self._pressSelRight()
@@ -687,7 +688,7 @@ class CEditor(CEditorBase):
             if self._prefix is not None:
                 self._editor._options.prefix = self._originPrefix
 
-    def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False, test = False):
+    def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False):
         envSwitcher     = CEditor.EnvSwitcher(self, lines, options.prefix if options is not None else None)
         height          = self._canvHeight()
 
