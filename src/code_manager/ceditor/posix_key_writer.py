@@ -1,5 +1,6 @@
 import sys
 from ..debug import log
+import traceback
 
 
 class GraySection:
@@ -62,6 +63,7 @@ class PosixKeyWriter:
         self.write(content, flush)
 
     def flush(self):
+        #log(f"FLUSH {"".join(traceback.format_stack())}")
         sys.stdout.flush()
 
     def _key(self, key):
