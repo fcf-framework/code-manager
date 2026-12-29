@@ -305,8 +305,8 @@ code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
 | `client.mmap` | boolean | `true` | Using mmap |
 | `client.flash_attention` | boolean | `true` | Using flash attention |
 | `client.draft_num_predict` | number | — | Maximum number of MTP mode |
-| `prompts.system_behavior` | string | — | Prompt describing the role of the assistant |
-| `prompts.system_logic` | string | — | Prompt describing the output format |
+| `prompts.system_behavior` | string | SYSTEM_VALUE | Prompt describing the role of the assistant |
+| `prompts.system_logic` | string | SYSTEM_VALUE | Prompt describing the output format |
 | `prompts.<name>` | string | — | Any additional system prompt |
 
 ### Managing settings from the dialog
