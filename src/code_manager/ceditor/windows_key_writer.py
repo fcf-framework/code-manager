@@ -182,6 +182,7 @@ class WindowsKeyWriter:
         if not self._console:
             return
 
+
         cursorHider = CursorHider(self._output, self._kernel32)
         with cursorHider:
             position   = CEditorBase.Position()
@@ -302,4 +303,10 @@ class WindowsKeyWriter:
         if res == 0:
             winpos.x = 0
             res = self._kernel32.SetConsoleCursorPosition(self._output, winpos)
+            if res == 0 and position.row > 0:
+                content = ""
+                for i in range(0, position.row):
+                    content += "\r\n"
+                written = wintypes.DWORD(0)
+                res = self._kernel32.WriteConsoleW(self._output, content, len(content), ctypes.byref(written), None)
 
