@@ -2,6 +2,8 @@ import json as _json
 import re as _re
 import unittest
 from .Output import Output
+from .fcf_core import fcf_type, fcf_build, to_json, from_json
+
 
 class JsonParser:
 
@@ -11,6 +13,7 @@ class JsonParser:
         self._output = output
 
     def parse(self, text: str, comments: bool = True):
+        return from_json(text)
         if comments:
             text = self._removeComments(text)
         try:

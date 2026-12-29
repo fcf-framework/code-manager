@@ -239,14 +239,21 @@ def main():
     parser.add_argument("--client-num-ctx", type=int, help="Context window size (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_ctx"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-predict", type=int, help="Maximum number of tokens to predict (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_predict"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-thinking", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["thinking"]) + ")", type=str2bool, default=argparse.SUPPRESS)
+    parser.add_argument("--create-config", help="Creates a config file template in the current dir", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--trace-error", help="Add trace info for errors", action='store_true', default=argparse.SUPPRESS)
-    parser.add_argument("--test", help="Run tests", action='store_true')
+
+    #parser.add_argument("--test", help="Run tests", action='store_true')
     args = vars(parser.parse_args())
     if "help" in args:
         parser.print_help()
         sys.exit(0)
-    #tmp
+    if "create_config" in args:
+        currentOptions = options.Options(".", args)
+        currentOptions.createConfigFile()
+        sys.exit(0)
+     #tmp
     args["directory"] = "."
+    """
     if args["test"]:
         from code_manager.ceditor import unittest as ceditor_unittest
         loader = unittest.TestLoader()
@@ -260,6 +267,7 @@ def main():
         runner = unittest.TextTestRunner(verbosity=2)
         runner.run(suite)
         sys.exit(0)
+    """
     objects = Objects()
     objects.output = Output.Output()
     objects.options = options.Options(args["directory"], args)

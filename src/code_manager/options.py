@@ -6,8 +6,7 @@ from .jsonex import JsonParser
 from .Output import Output
 from .merge_dict import mergeDicts
 
-from .fcf_core import fcf_type
-from .fcf_core import fcf_build
+from .fcf_core import fcf_type, fcf_build, to_json, from_json
 
 
 from .debug import log
@@ -337,7 +336,6 @@ class Options:
 
         self._apply(mergedConfig)
 
-
     def _apply(self, config):
         for key, item in config.items():
             setattr(self, key, item)
@@ -359,20 +357,46 @@ class Options:
         obj = {"client":{}, "prompts": {}}
         return self._build(obj, True)
 
-    def _loadConfig(self, output, path, isDefault = False):
-        config = {}
+    def createConfigFile(self):
+        output      = Output()
+        path        = ".code-manager.conf"
+        typeOpts    = self.typeOptions(True)
+        typeOpts    = fcf_type(typeOpts)
+        jsonContent = to_json({}, {"comment": True}, typeOpts)
+        jsonContent = jsonContent.strip()
         try:
-            parser = JsonParser(output)
-            config = parser.parseFile(path)
+            with open(path, "w") as file:
+                file.write(jsonContent)
         except Exception as e:
-            if isDefault:
-                config = self.getDefaultConfig()
-                content = json.dumps(config, indent=2)
+            output.firstLineError("Failed to write configuration file ${{1}}$: ${{2}}$", str(path), e)
+
+    def _loadConfig(self, output, path, saveStructure = False):
+        config  = {}
+        content = ""
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                content = f.read()
+                content = content.strip()
+            parser = JsonParser(output)
+            config = parser.parse(content)
+            config = self._build(config, False)
+        except Exception as e:
+            filePath = pathlib.Path(path)
+            if filePath.is_file():
+                output.firstLineError("Failed to read config file ${{1}}$: ${{2}}$.", str(path), e)
+
+        if saveStructure:
+            typeOpts    = self.typeOptions(True)
+            typeOpts    = fcf_type(typeOpts)
+            jsonContent = to_json(config, {"comment": True}, typeOpts)
+            jsonContent = jsonContent.strip()
+
+            if content != jsonContent:
                 try:
                     with open(path, "w") as file:
-                        file.write(content)
+                        file.write(jsonContent)
                 except Exception as e:
                     output.firstLineError("Failed to write configuration file ${{1}}$: ${{2}}$", str(path), e)
 
-        return self._build(config)
+        return config
 
