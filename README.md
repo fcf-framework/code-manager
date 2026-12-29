@@ -47,6 +47,95 @@ code-manager --help
 
 ---
 
+## Configuration
+
+Settings are stored in JSON files that support comments, trailing commas and string concatenation with `+`.
+
+| File | Purpose |
+|------|---------|
+| `~/.code-manager.conf` | Personal settings for all projects |
+| `.code-manager.conf`   | Settings of the current project (current directory) |
+
+### Creating a project configuration file
+
+Run the client in the project directory and create a template:
+
+```bash
+cd my-project
+code-manager --create-config
+```
+
+A `.code-manager.conf` file will be created in the current directory. It is personalized for this project: it contains comments describing every parameter, its default value and an example of declaring fields that are not set yet. The file is rewritten on every start, so your own values are preserved while the description stays up to date.
+
+### Priority of values
+
+Values are merged in the following order (the next level overrides the previous one):
+
+1. Built-in defaults
+2. `~/.code-manager.conf`
+3. `.code-manager.conf` from the current directory
+
+The `client` and `prompts` sections are merged deeply, so you only need to declare the parameters you want to change — everything else is taken from the previous level.
+
+Command line parameters have the highest priority:
+
+```bash
+code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
+```
+
+### Example
+
+```jsonc
+{
+    "trace_error": false,
+    "client": {
+        "engine": "ollama",
+        "ollama_host": "http://localhost:11434",
+        "num_ctx": 8192,
+        "temperature": 0.1
+    },
+    "prompts": {
+        "system_behavior": "You are a programming assistant..."
+    }
+}
+```
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `trace_error` | boolean | `false` | Print trace information for errors |
+| `client.engine` | string | — | Client engine (`ollama`, `llama`) |
+| `client.ollama_host` | string | `http://localhost:11434` | Ollama host |
+| `client.ollama_key` | string | — | Ollama API key |
+| `client.ollama_models_query_suffix` | string | `/api/tags` | Suffix for the models query |
+| `client.ollama_chat_query_suffix` | string | `/api/chat` | Suffix for the chat query |
+| `client.llama_host` | string | `http://localhost:8080` | llama.cpp host |
+| `client.llama_key` | string | — | llama.cpp API key |
+| `client.llama_models_query_suffix` | string | `v1/models` | Suffix for the models query |
+| `client.llama_chat_query_suffix` | string | `v1/chat/completions` | Suffix for the chat query |
+| `client.num_ctx` | number | `8192` | Context window size |
+| `client.num_predict` | number | — | Maximum number of tokens to predict |
+| `client.temperature` | number | `0.1` | Temperature parameter |
+| `client.thinking` | boolean | `true` | Thinking mode for the model |
+| `client.num_gpu` | number | — | Number of GPU layers |
+| `client.num_thread` | number | — | Number of CPU threads |
+| `client.mmap` | boolean | `true` | Using mmap |
+| `client.flash_attention` | boolean | `true` | Using flash attention |
+| `client.draft_num_predict` | number | — | Maximum number of MTP mode |
+| `prompts.system_behavior` | string | — | Prompt describing the role of the assistant |
+| `prompts.system_logic` | string | — | Prompt describing the output format |
+| `prompts.<name>` | string | — | Any additional system prompt |
+
+### Managing settings from the dialog
+
+```
+[[client --list-options/]]                          # print all parameters and their values
+[[client --set-option-client.temperature=0.7/]]    # change a parameter value
+```
+
+---
+
 
 ## Engines
 
