@@ -155,7 +155,13 @@ class Handler:
         self.scriptHistory = []
         self.assistantHistoryBuffer = ""
         self.assistantScriptBuffer = []
-        self.history.extend([{"role": "system", "content": self.objects.options.get("prompts.start")}])
+
+        self.objects.handler.appendSystem({"role": "system", "content": self.objects.options.prompts["system_behavior"]})
+        self.objects.handler.appendSystem({"role": "system", "content": self.objects.options.prompts["system_logic"]})
+        for key, value in self.objects.options.prompts.items():
+            if key != "system_logic" and key != "system_behavior":
+                self.objects.handler.appendSystem({"role": "system", "content": value})
+
 
     def clearAssistant(self):
         self.assistantHistoryBuffer = ""
