@@ -1,9 +1,14 @@
 import pathlib
 import json
 import argparse
+import copy
 from .jsonex import JsonParser
 from .Output import Output
 from .merge_dict import mergeDicts
+
+from .fcf_core import fcf_type
+from .fcf_core import fcf_build
+
 
 from .debug import log
 
@@ -16,16 +21,57 @@ class Options:
         self.client                 = {}
         self._args                  = args
 
+    def typeOptions(self, withDefault):
+        opts    = self.options()
+        result = {
+            "type":     "object",
+            "fields":   {}
+        }
+
+        def fill(keyArr, info, typeObject):
+            key = keyArr.pop(0)
+            if len(keyArr) == 0:
+                if "help" in info:
+                    info["comment"] = info["help"]
+                typeName     = info["type"]
+                typeName     = typeName.replace("|", ";")
+                typeNameArr  = typeName.split(";")
+                typeNameArr  = ["number" if x == "int" else x for x in typeNameArr]
+                typeNameArr  = ["number" if x == "float" else x for x in typeNameArr]
+                typeName     = ";".join(typeNameArr)
+                info["type"] = typeName
+                if not withDefault and "default" in info:
+                    del info["default"]
+
+                if key == "*":
+                    typeObject["undeclared"] = info
+                else:
+                    typeObject["fields"][key] = info
+            else:
+                if key not in typeObject["fields"]:
+                    typeObject["fields"][key] = {
+                        "type": "object",
+                        "fields": {},
+                    }
+                fill(keyArr, info, typeObject["fields"][key])
+
+        for key, info in opts.items():
+            keyArr = key.split(".")
+            fill(keyArr, info, result)
+
+        return result
+
+
     def options(self):
-        return {
+        result = {
                 "trace_error": {
                     "help":     "trace errors",
-                    "type":     "bool",
+                    "type":     "boolean",
                     "default":   False,
                 },
                 "client.engine": {
                     "help":     "Client engine",
-                    "type":     "empty|string",
+                    "type":     "null|string",
                     "default":   None,
                 },
                 "client.llama_host": {
@@ -35,7 +81,7 @@ class Options:
                 },
                 "client.llama_key": {
                     "help":     "llama key",
-                    "type":      "empty|string",
+                    "type":      "null|string",
                     "default":   None,
                 },
                 "client.llama_models_query_suffix": {
@@ -55,7 +101,7 @@ class Options:
                 },
                 "client.ollama_key": {
                     "help":     "ollama key",
-                    "type":      "empty|string",
+                    "type":      "null|string",
                     "default":   None,
                 },
                 "client.ollama_models_query_suffix": {
@@ -70,55 +116,65 @@ class Options:
                 },
                 "client.num_gpu": {
                     "help":     "Number of gpu layers",
-                    "type":     "empty|int",
+                    "type":     "null|int",
                     "default":   None,
                 },
                 "client.num_thread": {
                     "help":     "Number of cpu threads",
-                    "type":     "empty|int",
+                    "type":     "null|int",
                     "default":   None,
                 },
                 "client.mmap": {
                     "help":     "Using mmap",
-                    "type":     "empty|bool",
+                    "type":     "null|boolean",
                     "default":   True,
                 },
                 "client.flash_attention": {
                     "help":     "Using flash attention",
-                    "type":     "empty|bool",
+                    "type":     "null|boolean",
                     "default":   True,
                 },
                  "client.thinking": {
                     "help":     "Set thinking mode for model",
-                    "type":     "empty|bool",
+                    "type":     "null|boolean",
                     "default":   True,
                 },
                 "client.num_ctx": {
                     "help":     "Context window size for model",
-                    "type":     "empty|int",
+                    "type":     "null|int",
                     "default":  8*1024,
                 },
                 "client.num_predict": {
                     "help":     "Maximum number of tokens to predict",
-                    "type":     "empty|int",
+                    "type":     "null|int",
                     "default":  None,
                 },
                 "client.temperature": {
                     "help":     "Temperature parameter for model",
-                    "type":     "empty|float",
+                    "type":     "null|float",
                     "default":  0.1,
                 },
                 "client.draft_num_predict": {
                     "help":     "Maximum number of MTP mode",
-                    "type":     "empty|int",
+                    "type":     "null|int",
                     "default":  None,
                 },
-                 "prompts.start": {
+                "prompts.*": {
+                    "help":     "Prompts",
+                    "type":     "string",
+                },
+                "prompts.system_behavior": {
                     "help":     "Start prompt",
                     "type":     "string",
                     "default":  ""+
-                                "You are a programming assistant. Write code cleanly, without unnecessary talk, strictly following the style of the source files (indentation, line breaks). Variable and function names must always be written in Latin script.\n" +
-                                "\n" +
+                                "You are a programming assistant. Write code cleanly, without unnecessary talk, strictly following the style of the source files (indentation, line breaks).\n"+
+                                "Variable and function names must always be written in Latin script.\n"
+
+                },
+                "prompts.system_logic": {
+                    "help":     "Start prompt",
+                    "type":     "string",
+                    "default":  ""+
                                 "Your main task is to output information STRICTLY using special tags. Using standard Markdown code blocks (```) is completely excluded. Output code as bare text.\n" +
                                 "\n" +
                                 "TAG USAGE RULES:\n" +
@@ -170,6 +226,8 @@ class Options:
                                 ""
                 }
         }
+        return copy.deepcopy(result)
+
     def get(self, key):
         return self._get(key.split("."), self)
 
@@ -218,7 +276,7 @@ class Options:
 
         for typeItem in types:
             try:
-                if typeItem == "empty":
+                if typeItem == "null":
                     if value == "" or value == None:
                         return None
                     else:
@@ -227,7 +285,7 @@ class Options:
                     return int(value)
                 elif typeItem == "float":
                     return float(value)
-                elif typeItem == "bool":
+                elif typeItem == "boolean":
                     return self.str2bool(value)
                 else:
                     return str(value)
@@ -252,10 +310,17 @@ class Options:
         else:
             raise argparse.ArgumentTypeError('Boolean value expected.')
 
+    def _build(self, source, defaultValues = False):
+        typeOpts = self.typeOptions(defaultValues)
+        typeOpts = fcf_type(typeOpts)
+        resObject = fcf_build(typeOpts, source)
+        return resObject
+
     def loadConfig(self):
         output = Output()
 
         configPath = ".code-manager.conf"
+
 
         defaultConfig = self.getDefaultConfig()
 
@@ -274,10 +339,8 @@ class Options:
 
 
     def _apply(self, config):
-        opts = self.options()
-        for key, item in opts.items():
-            value  = self._get(key.split("."), config)
-            self._set(key.split("."), self, item["type"], value)
+        for key, item in config.items():
+            setattr(self, key, item)
 
         if not (self._args is None) and "trace_error" in self._args:
             self.trace_error = self._args["trace_error"]
@@ -294,9 +357,7 @@ class Options:
 
     def getDefaultConfig(self):
         obj = {"client":{}, "prompts": {}}
-        for key, item in self.options().items():
-            self._set(key.split("."), obj, item["type"], item["default"])
-        return obj
+        return self._build(obj, True)
 
     def _loadConfig(self, output, path, isDefault = False):
         config = {}
@@ -313,5 +374,5 @@ class Options:
                 except Exception as e:
                     output.firstLineError("Failed to write configuration file ${{1}}$: ${{2}}$", str(path), e)
 
-        return config
+        return self._build(config)
 

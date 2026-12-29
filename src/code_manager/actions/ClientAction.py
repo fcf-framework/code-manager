@@ -48,16 +48,27 @@ class ClientAction(Action):
         self._objects.output.print("Application settings:")
         options = self._objects.options.options()
         for name, info in options.items():
-            value = str(self._objects.options.get(name))
-            maxValueLen = 128
-            if len(value) > maxValueLen:
-                value = value[0:maxValueLen] + "..."
-            default = str(info["default"])
-            if len(default) > maxValueLen:
-                default = default[0:maxValueLen] + "..."
-            self._objects.output.print("  ${{1}}$ - ${{2}}$", name, info["help"])
-            self._objects.output.print("    default: ${{1}}$", default)
-            self._objects.output.print("    value:   ${{1}}$", value)
+            if name.endswith("*"):
+                nameArr = name.split(".")
+                nameArr.pop()
+                parentName = ".".join(nameArr)
+                obj = self._objects.options.get(parentName)
+                for k, value in obj.items():
+                    itemPath = parentName + "." + k
+                    if itemPath not in options:
+                        self._objects.output.print("  ${{1}}$ - ${{2}}$", itemPath, info["help"])
+                        self._objects.output.print("    value:   ${{1}}$", value)
+            else:
+                value = str(self._objects.options.get(name))
+                maxValueLen = 128
+                if len(value) > maxValueLen:
+                    value = value[0:maxValueLen] + "..."
+                default = str(info["default"])
+                if len(default) > maxValueLen:
+                    default = default[0:maxValueLen] + "..."
+                self._objects.output.print("  ${{1}}$ - ${{2}}$", name, info["help"])
+                self._objects.output.print("    default: ${{1}}$", default)
+                self._objects.output.print("    value:   ${{1}}$", value)
 
     def _selectEngine(self, data):
         engines = self._objects.engines.engines()

@@ -68,7 +68,11 @@ def chatLoop(objects):
 
     objects.editor = cmceditor.CMCEditor(objects, history, customHistory)
 
-    objects.handler.appendSystem({"role": "system", "content": objects.options.prompts["start"]})
+    objects.handler.appendSystem({"role": "system", "content": objects.options.prompts["system_behavior"]})
+    objects.handler.appendSystem({"role": "system", "content": objects.options.prompts["system_logic"]})
+    for key, value in objects.options.prompts.items():
+        if key != "system_logic" and key != "system_behavior":
+            objects.handler.appendSystem({"role": "system", "content": value})
 
     try:
         uiinf = objects.handler.processUserInput("[[client --init --select-engine/]]")
