@@ -943,9 +943,10 @@ class CEditor(CEditorBase):
             if ls.row < rightRow:
                 del lines[ls.row+1:rightRow+1]
 
+            newPosition = self._selection[0]
             self._selection = [None, None]
 
-            self._redrawWithScroll(None, lines, None, True, False, True)
+            self._redrawWithScroll(None, lines, newPosition, True, False, True)
 
 
 
