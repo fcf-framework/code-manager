@@ -167,7 +167,8 @@ class Options:
                     "type":     "string",
                     "default":  ""+
                                 "You are a programming assistant. Write code cleanly, without unnecessary talk, strictly following the style of the source files (indentation, line breaks).\n"+
-                                "Variable and function names must always be written in Latin script.\n"
+                                "Variable and function names must always be written in Latin script.\n"+
+                                "If you make any changes, explain what was done.\n"
 
                 },
                 "prompts.system_logic": {
