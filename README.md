@@ -5,11 +5,11 @@ Manage code, files, and repositories directly from a conversation with a neural 
 
 ---
 
-🎄✨ New Year's Gift for Developers (Dec 30, 2026): The first public release of Code Manager is now live on PyPI — happy coding in 2027! 🥂🚀
----
-
 ![Demo](https://github.com/fcf-framework/share/blob/main/code-manager/readme_opt.gif?raw=true)
 
+---
+
+🎄✨ New Year's Gift for Developers (Dec 30, 2026): The first public release of Code Manager is now live on PyPI — happy coding in 2027! 🥂🚀
 ---
 
 ## What is this?
