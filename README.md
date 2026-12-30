@@ -9,6 +9,10 @@ Manage code, files, and repositories directly from a conversation with a neural 
 
 ---
 
+🎄✨ New Year's Gift for Developers (Dec 30, 2026): The first public release of Code Manager is now live on PyPI — happy coding in 2027! 🥂🚀
+
+---
+
 ## What is this?
 
 Code Manager is an interactive terminal client that connects to local LLM servers (Ollama or llama.cpp) and allows you to:
@@ -311,7 +315,7 @@ code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
 | `client.draft_num_predict` | number | — | Maximum number of MTP mode |
 | `prompts.system_behavior` | string | SYSTEM_VALUE | Prompt describing the role of the assistant |
 | `prompts.system_logic` | string | SYSTEM_VALUE | Prompt describing the output format |
-| `prompts.<name>` | string | — | Any additional system prompt |
+| `prompts.<name>` | string | — | Any additional custom prompt |
 
 ### Managing settings from the dialog
 
