@@ -1,11 +1,10 @@
 # Code Manager
 
-🎄✨ New Year's Gift for Developers (Dec 30, 2026): The first public release of Code Manager is now live on PyPI (pip install fcf-code-manager) — happy coding in 2027! 🥂🚀
-
 
 **A CLI client for working with local LLMs through the terminal.**
 Manage code, files, and repositories directly from a conversation with a neural network — no copy-pasting, no browsers.
-
+---
+🎄✨ New Year's Gift for Developers (Dec 30, 2026): The first public release of Code Manager is now live on PyPI (pip install fcf-code-manager) — happy coding in 2027! 🥂🚀
 ---
 
 ![Demo](https://github.com/fcf-framework/share/blob/main/code-manager/readme_opt.gif?raw=true)
