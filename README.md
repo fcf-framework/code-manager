@@ -315,7 +315,7 @@ code-manager --client-num-ctx=16384 --client-thinking=false --trace-error
 | `client.draft_num_predict` | number | — | Maximum number of MTP mode |
 | `prompts.system_behavior` | string | SYSTEM_VALUE | Prompt describing the role of the assistant |
 | `prompts.system_logic` | string | SYSTEM_VALUE | Prompt describing the output format |
-| `prompts.<name>` | string | — | Any additional system prompt |
+| `prompts.<name>` | string | — | Any additional custom prompt |
 
 ### Managing settings from the dialog
 
