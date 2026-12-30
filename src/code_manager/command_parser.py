@@ -260,7 +260,7 @@ class TestCommandParser(unittest.TestCase):
         self.assertFalse(res[1]["closed"])
 
     def test_build_load_file(self):
-        data = [{"type": "block", "tag": "file", "param": self.test_file, "content": "", "closed": False}]
+        data = [{"type": "block", "tag": "file", "param": self.test_file, "params": {}, "content": "", "closed": False}]
         res = self.cp.build(data, a_load_file=True)
         self.assertIn("file content", res["content"])
 

@@ -241,8 +241,8 @@ def main():
     parser.add_argument("--client-thinking", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["thinking"]) + ")", type=str2bool, default=argparse.SUPPRESS)
     parser.add_argument("--create-config", help="Creates a config file template in the current dir", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--trace-error", help="Add trace info for errors", action='store_true', default=argparse.SUPPRESS)
+    parser.add_argument("--test", action='store_true', help=argparse.SUPPRESS)
 
-    #parser.add_argument("--test", help="Run tests", action='store_true')
     args = vars(parser.parse_args())
     if "help" in args:
         parser.print_help()
@@ -253,8 +253,7 @@ def main():
         sys.exit(0)
      #tmp
     args["directory"] = "."
-    """
-    if args["test"]:
+    if "test" in args and args["test"]:
         from code_manager.ceditor import unittest as ceditor_unittest
         loader = unittest.TestLoader()
         suite = unittest.TestSuite([
@@ -267,7 +266,6 @@ def main():
         runner = unittest.TextTestRunner(verbosity=2)
         runner.run(suite)
         sys.exit(0)
-    """
     objects = Objects()
     objects.output = Output.Output()
     objects.options = options.Options(args["directory"], args)
