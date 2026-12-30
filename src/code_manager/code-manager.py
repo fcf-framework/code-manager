@@ -39,6 +39,7 @@ from code_manager.handler import Handler
 from code_manager import jsonex
 from code_manager import input_history
 from code_manager import merge_dict
+from code_manager.actions import SaveAction
 
 import time
 
@@ -261,6 +262,7 @@ def main():
                             loader.loadTestsFromModule(Output),
                             loader.loadTestsFromModule(jsonex),
                             loader.loadTestsFromModule(merge_dict),
+                            loader.loadTestsFromModule(SaveAction),
                             loader.loadTestsFromModule(ceditor_unittest)
                             ])
         runner = unittest.TextTestRunner(verbosity=2)

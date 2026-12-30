@@ -1,7 +1,13 @@
 from .Action import Action
+import os
 import re
+import shutil
+import tempfile
 import traceback
+import unittest
 from .. import file_operations
+from .. import options
+from ..Output import Output
 
 class SaveAction(Action):
     def __init__(self, objects):
@@ -200,48 +206,372 @@ class SaveAction(Action):
             return [match.start(), match.end()]
         return [-1, -1]
 
+    def _searchLine(self, content, search, filler, fillerc, startPos):
+        searchEscape = re.escape(search)
+        fillerEscape = re.escape(filler)
+        if fillerc is None:
+            regexp = re.compile(r"(?:^|(?<=\n))([" + fillerEscape + r"]*)(" + searchEscape + r")\s*(?:\r?\n|\Z)")
+        else:
+            regexp = re.compile(r"(?:^|(?<=\n))([" + fillerEscape + r"]{" + str(fillerc) + r"})(" + searchEscape + r")\s*(?:\r?\n|\Z)")
+        match = regexp.search(content, startPos)
+        if match:
+            return [match.start(0), match.end(0), len(match.group(1))]
+        return [-1, -1, -1]
+
     def _update(self, item, fileName=None):
         name = item["param"].strip()
         srcName = name
         if str(fileName) != "" and bool(fileName) != False and fileName != None:
             name = fileName
-        content = ""
-        try:
-            with open(srcName, 'r', encoding='utf-8') as file:
-                content = file.read()
-        except Exception as e:
-            raise Exception(f"\nFailed to read the file '{srcName}': {e}")
 
-        tagContent    = item["content"].strip()
-        tagContentArr = tagContent.split("\n=======\n")
+        tagContent = item["content"].strip()
+        startPos   = 0
 
-        if len(tagContentArr) < 2:
-            raise Exception(f"\nInvalid edit tag format (file: '{srcName}')")
+        contentFileName = srcName
+        while True:
+            content = ""
+            try:
+                with open(contentFileName, 'r', encoding='utf-8') as file:
+                    content = file.read()
+            except Exception as e:
+                raise Exception(f"\nFailed to read the file '{srcName}': {e}")
 
-        searchPrefix  = "<<<<<<< SEARCH"
-        search        = str(tagContentArr[0]);
-        search        = search.strip(" \t\r\n")
-        searchPos     = search.find(searchPrefix)
-        if search != -1:
-            search = search[searchPos+len(searchPrefix):]
-            search = search.strip(" \t\r\n")
-        replacement    = str(tagContentArr[1]);
-        replacementPos = replacement.find(">>>>>>> REPLACE")
-        if replacementPos != -1:
-            replacement = replacement[:replacementPos]
+            separatorPosv = [-1, -1, -1]
+            replacePosv   = [-1, -1, -1]
+            tagContent    = item["content"]
+            searchPosv    = self._searchLine(tagContent, "<<<<<<< SEARCH", "<", None, startPos)
+            if searchPosv[0] != -1:
+                separatorPosv = self._searchLine(tagContent, "=======", "=", searchPosv[2], searchPosv[1])
+                if separatorPosv[0] != -1:
+                    replacePosv = self._searchLine(tagContent, ">>>>>>> REPLACE", ">", searchPosv[2], separatorPosv[1])
+
+            if replacePosv[0] == -1:
+                if startPos == 0 or searchPosv[0] != -1:
+                    raise Exception(f"\nInvalid edit tag format (file: '{srcName}')")
+                else:
+                    break
+
+            startPos = replacePosv[1]
+
+            search  = tagContent[searchPosv[1]:separatorPosv[0]]
+            search  = search.strip(" \t\r\n")
+            replacement = tagContent[separatorPosv[1]:replacePosv[0]]
             replacement = replacement.rstrip(" \t\r\n")
 
-        positions      = self._search(content, search);
+            positions = self._search(content, search);
 
-        if len(search) == 0 or positions[0] == -1 or positions[1] == -1:
-            print(f"\n\nSEARCH: {search}\n\n")
-            print(f"\n\nREPLACEMENT: {replacement}\n\n")
-            raise Exception(f"Failed to determine the replacement location in the file '{srcName}'")
+            if len(search) == 0 or positions[0] == -1 or positions[1] == -1:
+                print(f"\n\nSEARCH: {search}\n\n")
+                print(f"\n\nREPLACEMENT: {replacement}\n\n")
+                raise Exception(f"Failed to determine the replacement location in the file '{srcName}'")
 
-        newContent = content[0:positions[0]] + replacement + content[positions[1]:]
+            newContent = content[0:positions[0]] + replacement + content[positions[1]:]
 
-        file_operations.saveFile(self._objects.handler.options, name, newContent)
+            file_operations.saveFile(self._objects.handler.options, name, newContent)
+            contentFileName = name
 
         self._objects.output.print(f"File {name} updated")
 
+
+
+
+class FakeHandler:
+    def __init__(self, options):
+        self.options               = options
+        self.assistantScriptBuffer = []
+        self.scriptHistory         = []
+
+
+class FakeObjects:
+    def __init__(self, directory):
+        self.output  = Output()
+        self.options = options.Options(directory)
+        self.handler = FakeHandler(self.options)
+
+
+class TestSaveAction(unittest.TestCase):
+    def setUp(self):
+        self._originCwd = os.getcwd()
+        self._cacheDir  = os.path.join(self._originCwd, "test_cache")
+        os.makedirs(self._cacheDir, exist_ok=True)
+        self._directory = tempfile.mkdtemp(dir=self._cacheDir)
+        os.chdir(self._directory)
+        self._objects = FakeObjects(self._directory)
+        self._action  = SaveAction(self._objects)
+
+    def tearDown(self):
+        os.chdir(self._originCwd)
+        shutil.rmtree(self._directory, ignore_errors=True)
+
+    def _writeFile(self, name, content):
+        with open(name, 'w', encoding='utf-8') as file:
+            file.write(content)
+
+    def _readFile(self, name):
+        with open(name, 'r', encoding='utf-8') as file:
+            return file.read()
+
+    def _item(self, tag, param, content = ""):
+        return {
+                "type":    "block",
+                "tag":     tag,
+                "param":   param,
+                "params":  [],
+                "args":    {},
+                "content": content,
+                "closed":  True
+                }
+
+    def _data(self, param = "", args = None):
+        return {"param": param, "args": {} if args is None else args}
+
+    def _blocks(self, blocks):
+        content = ""
+        for search, replacement in blocks:
+            content += "<<<<<<< SEARCH\n" + search + "\n=======\n" + replacement + "\n>>>>>>> REPLACE\n"
+        return content
+
+    def _extendedBlocks(self, blocks, prefixSize = 8):
+        content = ""
+        for search, replacement in blocks:
+            content += "<" * prefixSize + " SEARCH\n"
+            content += search + "\n"
+            content += "=" * prefixSize + "\n"
+            content += replacement + "\n"
+            content += ">" * prefixSize + " REPLACE\n"
+        return content
+
+    def test_search_exact(self):
+        content = "line one\nline two\n"
+        result  = self._action._search_exact(content, "line two")
+        self.assertEqual(result[0] != -1, True)
+        self.assertEqual(content[result[0]:result[1]], "line two")
+
+    def test_search_exact_not_found(self):
+        result = self._action._search_exact("line one\n", "line three")
+        self.assertEqual(result, [-1, -1])
+
+    def test_search_exact_empty_search(self):
+        result = self._action._search_exact("line one\n", "")
+        self.assertEqual(result, [-1, -1])
+
+    def test_search_strict_margins(self):
+        content = "int a = 1;   \nint b = 2;\n"
+        result  = self._action._search_strict_margins(content, "int a = 1;\nint b = 2;")
+        self.assertEqual(result[0] != -1, True)
+
+    def test_search_soft(self):
+        content = "foo bar\nbaz qux"
+        result  = self._action._search_soft(content, "foo    bar\nbaz   qux")
+        self.assertEqual(result[0] != -1, True)
+
+    def test_search_fallback_to_soft(self):
+        positions = self._action._search("  foo bar\n  baz qux", "foo    bar\nbaz   qux")
+        self.assertEqual(positions[0] != -1, True)
+
+    def test_update_replaces_block(self):
+        self._writeFile("a.txt", "int a = 0;\nint a = 1;\n")
+        item = self._item("edit", "a.txt", "<<<<<<< SEARCH\nint a = 1;\n=======\nint a = 2;\n>>>>>>> REPLACE")
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 0;\nint a = 2;\n")
+
+    def test_update_with_custom_name(self):
+        self._writeFile("a.txt", "old line\n")
+        item = self._item("edit", "a.txt", "<<<<<<< SEARCH\nold line\n=======\nnew line\n>>>>>>> REPLACE")
+        self._action._update(item, "b.txt")
+        self.assertEqual(self._readFile("a.txt"), "old line\n")
+        self.assertEqual(self._readFile("b.txt"), "new line\n")
+
+    def test_update_invalid_format(self):
+        self._writeFile("a.txt", "text\n")
+        item = self._item("edit", "a.txt", "<<<<<<< SEARCH\ntext\n>>>>>>> REPLACE")
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_update_search_not_found(self):
+        self._writeFile("a.txt", "text\n")
+        item = self._item("edit", "a.txt", "<<<<<<< SEARCH\nabsent string\n=======\nnew line\n>>>>>>> REPLACE")
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_update_source_file_absent(self):
+        item = self._item("edit", "absent.txt", "<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE")
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_search_line_without_prefix(self):
+        result = self._action._searchLine("<<<<<<< SEARCH\ntext\n", "<<<<<<< SEARCH", "<", None, 0)
+        self.assertEqual(result[2], 0)
+
+    def test_search_line_with_extended_prefix(self):
+        content = "<" * 9 + " SEARCH\ntext\n"
+        result  = self._action._searchLine(content, "<<<<<<< SEARCH", "<", None, 0)
+        self.assertEqual(result[2], 2)
+
+    def test_search_line_with_fixed_filler_count(self):
+        content = "text\n" + "=" * 8 + "\nmore\n"
+        result  = self._action._searchLine(content, "=======", "=", 1, 0)
+        self.assertEqual(result[2], 1)
+
+    def test_search_line_with_wrong_filler_count(self):
+        content = "text\n" + "=" * 7 + "\nmore\n"
+        result  = self._action._searchLine(content, "=======", "=", 1, 0)
+        self.assertEqual(result[0], -1)
+
+    def test_update_two_blocks(self):
+        self._writeFile("a.txt", "int a = 0;\nint b = 0;\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("int a = 0;", "int a = 1;"),
+                ("int b = 0;", "int b = 1;"),
+                ]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 1;\nint b = 1;\n")
+
+    def test_update_three_blocks(self):
+        self._writeFile("a.txt", "one\n\ntwo\n\nthree\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("one",   "1"),
+                ("two",   "2"),
+                ("three", "3"),
+                ]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "1\n\n2\n\n3\n")
+
+    def test_update_blocks_with_multiline_search(self):
+        self._writeFile("a.txt", "int a = 0;\nint b = 0;\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("int a = 0;\nint b = 0;", "int a = 1;\nint b = 1;"),
+                ]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 1;\nint b = 1;\n")
+
+    def test_update_blocks_keep_other_lines(self):
+        self._writeFile("a.txt", "head\nint a = 0;\nmiddle\nint b = 0;\ntail\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("int a = 0;", "int a = 1;"),
+                ("int b = 0;", "int b = 1;"),
+                ]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "head\nint a = 1;\nmiddle\nint b = 1;\ntail\n")
+
+    def test_update_blocks_with_custom_name(self):
+        self._writeFile("a.txt", "old one\nold two\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("old one", "new one"),
+                ("old two", "new two"),
+                ]))
+        self._action._update(item, "b.txt")
+        self.assertEqual(self._readFile("a.txt"), "old one\nold two\n")
+        self.assertEqual(self._readFile("b.txt"), "new one\nnew two\n")
+
+    def test_update_multiple_blocks_second_not_found(self):
+        self._writeFile("a.txt", "int a = 0;\n")
+        item = self._item("edit", "a.txt", self._blocks([
+                ("int a = 0;", "int a = 1;"),
+                ("absent line", "new line"),
+                ]))
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_update_multiple_blocks_invalid_format(self):
+        self._writeFile("a.txt", "text\n")
+        item = self._item("edit", "a.txt", "<<<<<<< SEARCH\ntext\n=======\nnew line\n>>>>>>> REPLACE\n<<<<<<< SEARCH\ntext2\n=======\nnew line2\n")
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_update_extended_prefix_single_block(self):
+        self._writeFile("a.txt", "int a = 0;\n")
+        item = self._item("edit", "a.txt", self._extendedBlocks([("int a = 0;", "int a = 1;")]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 1;\n")
+
+    def test_update_extended_prefix_double(self):
+        self._writeFile("a.txt", "int a = 0;\n")
+        item = self._item("edit", "a.txt", self._extendedBlocks([("int a = 0;", "int a = 1;")], 9))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 1;\n")
+
+    def test_update_extended_prefix_multiple_blocks(self):
+        self._writeFile("a.txt", "int a = 0;\nint b = 0;\n")
+        item = self._item("edit", "a.txt", self._extendedBlocks([
+                ("int a = 0;", "int a = 1;"),
+                ("int b = 0;", "int b = 1;"),
+                ]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "int a = 1;\nint b = 1;\n")
+
+    def test_update_extended_prefix_with_control_lines_in_file(self):
+        self._writeFile("a.txt", "<<<<<<<< old\n========\nint a = 0;\n>>>>>>>> END\n")
+        item = self._item("edit", "a.txt", self._extendedBlocks([("int a = 0;", "int a = 1;")]))
+        self._action._update(item)
+        self.assertEqual(self._readFile("a.txt"), "<<<<<<<< old\n========\nint a = 1;\n>>>>>>>> END\n")
+
+    def test_update_extended_prefix_mismatch(self):
+        content = "<" * 8 + " SEARCH\nint a = 0;\n" + "=" * 7 + "\nint a = 1;\n" + ">" * 8 + " REPLACE"
+        self._writeFile("a.txt", "int a = 0;\n")
+        item = self._item("edit", "a.txt", content)
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_update_extended_prefix_search_not_found(self):
+        self._writeFile("a.txt", "int a = 0;\n")
+        item = self._item("edit", "a.txt", self._extendedBlocks([("absent line", "new line")]))
+        with self.assertRaises(Exception):
+            self._action._update(item)
+
+    def test_save_creates_file(self):
+        item = self._item("file", "new.txt", "hello\nworld")
+        self._action._save(item)
+        self.assertEqual(self._readFile("new.txt"), "hello\nworld")
+
+    def test_save_with_custom_name(self):
+        item = self._item("file", "new.txt", "content")
+        self._action._save(item, "custom.txt")
+        self.assertEqual(self._readFile("custom.txt"), "content")
+
+    def test_sendAction_saves_all_items(self):
+        handler = self._objects.handler
+        handler.assistantScriptBuffer = [
+                {"type": "text", "tag": "", "param": "", "params": [], "args": {}, "content": "text"},
+                self._item("file", "first.txt", "one"),
+                self._item("edit", "second.txt", "<<<<<<< SEARCH\nold line\n=======\nnew line\n>>>>>>> REPLACE"),
+                ]
+        self._writeFile("second.txt", "old line\n")
+        self._action.sendAction(self._data())
+        self.assertEqual(self._readFile("first.txt"), "one")
+        self.assertEqual(self._readFile("second.txt"), "new line\n")
+
+    def test_sendAction_by_index(self):
+        handler = self._objects.handler
+        handler.scriptHistory = [
+                self._item("file", "first.txt", "one"),
+                self._item("file", "second.txt", "two"),
+                ]
+        self._action.sendAction(self._data("$1"))
+        self.assertEqual(self._readFile("second.txt"), "two")
+        self.assertFalse(os.path.exists("first.txt"))
+
+    def test_sendAction_by_name(self):
+        handler = self._objects.handler
+        handler.scriptHistory = [self._item("file", "named.txt", "content")]
+        self._action.sendAction(self._data("named.txt"))
+        self.assertEqual(self._readFile("named.txt"), "content")
+
+    def test_sendAction_by_name_with_custom_file_name(self):
+        handler = self._objects.handler
+        handler.scriptHistory = [self._item("file", "source.txt", "content")]
+        self._action.sendAction(self._data("source.txt", {"--name": ["renamed.txt"]}))
+        self.assertEqual(self._readFile("renamed.txt"), "content")
+
+    def test_sendAction_index_not_found(self):
+        with self.assertRaises(Exception):
+            self._action.sendAction(self._data("$5"))
+
+    def test_sendAction_name_not_found(self):
+        with self.assertRaises(Exception):
+            self._action.sendAction(self._data("absent.txt"))
+
+    def test_sendAction_invalid_index(self):
+        with self.assertRaises(Exception):
+            self._action.sendAction(self._data("$abc"))
 

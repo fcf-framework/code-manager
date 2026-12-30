@@ -244,7 +244,9 @@ class TestCommandParser(unittest.TestCase):
         self._objects.output  = Output.Output()
         self._objects.options = options.Options(".", "qwen3.5")
         self.cp = CommandParser(self._objects)
-        self.test_file = "test_item.txt"
+        self._cacheDir  = os.path.join(os.getcwd(), "test_cache")
+        os.makedirs(self._cacheDir, exist_ok=True)
+        self.test_file = os.path.join(self._cacheDir, "test_item.txt")
         with open(self.test_file, "w", encoding="utf-8") as f:
             f.write("file content")
 

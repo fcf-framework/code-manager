@@ -151,7 +151,9 @@ a multi-line comment */'''
     def test_parse_file(self):
         import tempfile
         import os
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+        cacheDir = os.path.join(os.getcwd(), "test_cache")
+        os.makedirs(cacheDir, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, dir=cacheDir) as f:
             f.write('{"test": "data"}')
             filepath = f.name
         try:

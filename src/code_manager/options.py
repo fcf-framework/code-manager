@@ -214,6 +214,14 @@ class Options:
                                 ">>>>>>> REPLACE\n"+
                                 "[[/edit]]\n" +
                                 "The `SEARCH` section MUST exactly match the text from the original file!\n"+
+                                "If control constructs are encountered in the SEARCH or REPLACE section\n"+
+                                "('<<<<<<<< SEARCH', '=======', '>>>>>>> REPLACE'), the prefix size for all\n"+
+                                "control constructs is increased by one character from the left.\n"+
+                                "For '<<<<<<<< SEARCH' is increased by '<'.\n"+
+                                "For '======='' is increased by '='.\n"+
+                                "For '>>>>>>> REPLACE' is incremented by '>'.\n"+
+                                "The increment is performed until the match disappears.\n"+
+                                "\n"+
                                 "To make several changes in different places of the file, the edit tag must be used several times, once for each edit.\n"+
                                 "\n" +
                                 "Use the edit tag if small changes to the file are required.\n"+
