@@ -6,6 +6,8 @@
 
 # OLLAMA_NUM_PARALLEL=1
 
+VERSION="1.0.1"
+
 import os
 import sys
 
@@ -240,11 +242,15 @@ def main():
     parser.add_argument("--client-num-ctx", type=int, help="Context window size (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_ctx"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-num-predict", type=int, help="Maximum number of tokens to predict (default: " + str(defaultOptions.getDefaultConfig()["client"]["num_predict"]) + ")", default=argparse.SUPPRESS)
     parser.add_argument("--client-thinking", help="Set thinking mode for model (default: " + str(defaultOptions.getDefaultConfig()["client"]["thinking"]) + ")", type=str2bool, default=argparse.SUPPRESS)
+    parser.add_argument("--version", help="Show application version and exit", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--create-config", help="Creates a config file template in the current dir", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--trace-error", help="Add trace info for errors", action='store_true', default=argparse.SUPPRESS)
     parser.add_argument("--test", action='store_true', help=argparse.SUPPRESS)
 
     args = vars(parser.parse_args())
+    if "version" in args and args["version"]:
+        print(VERSION)
+        sys.exit(0)
     if "help" in args:
         parser.print_help()
         sys.exit(0)
