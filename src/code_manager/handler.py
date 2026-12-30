@@ -8,6 +8,7 @@ import unittest
 import subprocess
 import os
 import re
+import pyperclip
 
 from .                     import file_operations
 from .                     import command_parser
@@ -147,8 +148,7 @@ class Handler:
             if len(buffer):
                 clipboardString = buffer
         if clipboardString != "":
-            process = subprocess.Popen(['xclip', '-selection', 'clipboard'], stdin=subprocess.PIPE)
-            process.communicate(input=clipboardString.encode('utf-8'))
+            pyperclip.copy(clipboardString)
 
     def clearHistory(self):
         self.history = []

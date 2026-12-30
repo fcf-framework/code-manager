@@ -16,7 +16,8 @@ requires-python = ">=3.8"
 dependencies = [
   "requests",
   "tiktoken",
-  "pyte"
+  "pyte",
+  "pyperclip"
 ]
 
 [project.urls]
