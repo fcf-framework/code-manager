@@ -18,10 +18,11 @@ class CMCHistoryEditor:
         options.prefix      = ""
         self._editor.options(options)
         self._editor.position(position)
-        self._exitKey       = ceditor.CEditor.Key()
-        self._nextMode      = None
-        self._nextModeValues = nextMode
-        self._title         = title
+        self._exitKey           = ceditor.CEditor.Key()
+        self._nextMode          = None
+        self._nextModeValues    = nextMode
+        self._title             = title
+        self._allowEmptyResult  = True
 
     def position(self):
         return self._editor.position()
@@ -220,6 +221,7 @@ class CMCEditor:
         return self._editor.graySection()
 
     def read(self, content = ""):
+        self._allowEmptyResult = False
         self._historyEnable = True
         self._savingHistoryEnable = True
         self._singleHistory = None
@@ -230,6 +232,7 @@ class CMCEditor:
         return self._editor.read()
 
     def simpleRead(self, content = ""):
+        self._allowEmptyResult = True
         self._historyEnable = False
         self._savingHistoryEnable = False
         self._singleHistory = None
@@ -240,6 +243,7 @@ class CMCEditor:
         return self._editor.read()
 
     def simpleReadWithHistory(self, history, content):
+        self._allowEmptyResult = True
         self._historyEnable = True
         self._savingHistoryEnable = False
         self._singleHistory       = history
@@ -341,6 +345,8 @@ class CMCEditor:
             return False
 
         if key.isKeys(["Alt", "Enter"]) or key.isKeys(["Alt", " "]) or key.isKeys(["Ctrl", " "]):
+            if not self._allowEmptyResult and len(self._editor.content().strip()) == 0:
+                return False
             self._saveDefaultHistory()
             editor.stop()
             return False
