@@ -40,6 +40,7 @@ VK_RIGHT    = 0x27
 VK_DOWN     = 0x28
 VK_SPACE    = 0x20
 VK_DELETE   = 0x2E
+VK_INSERT   = 0x2D
 VK_A        = 0x41
 VK_Z        = 0x5A
 
@@ -85,6 +86,7 @@ class WindowsKeyReader:
         VK_DELETE: "Del",
         VK_HOME:   "Home",
         VK_END:    "End",
+        VK_INSERT: "Ins",
         VK_PRIOR:  "PgUp",
         VK_NEXT:   "PgDown",
         VK_LEFT:   "Left",

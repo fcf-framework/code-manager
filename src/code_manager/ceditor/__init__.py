@@ -5,6 +5,7 @@ import os
 import re
 import datetime
 import pyte
+import pyperclip
 import time
 from enum import Enum, auto
 
@@ -115,7 +116,7 @@ class CEditor(CEditorBase):
                     if continueFlag is False:
                         continue
 
-                    if len(key.key):
+                    if len(key.key) and len(key.ckeys) == 0:
                         self._pressChar(key)
                     elif len(key.ckeys):
                         self._pressCtl(key)
@@ -644,29 +645,35 @@ class CEditor(CEditorBase):
     def _pressCtl(self, key):
         if key.ckeys == ["Left"]:
             self._pressLeft()
-        if key.ckeys == ["Right"]:
+        elif key.ckeys == ["Right"]:
             self._pressRight()
-        if key.ckeys == ["Up"]:
+        elif key.ckeys == ["Up"]:
             self._pressUp()
-        if key.ckeys == ["Down"]:
+        elif key.ckeys == ["Down"]:
             self._pressDown()
-        if key.ckeys == ["Enter"]:
+        elif key.ckeys == ["Enter"]:
             self._pressEnter()
-        if key.ckeys == ["Backspace"]:
+        elif key.ckeys == ["Backspace"]:
             self._pressBackspace()
-        if key.ckeys == ["Del"]:
+        elif key.ckeys == ["Del"]:
             self._pressDel()
-        if key.ckeys == ["Home"] or key.isKeys(["Ctrl", "Home"]) or key.isKeys(["Alt", "Home"]) :
+        elif key.isKeys(["Shift", "Home"]):
+            self._pressSelHome()
+        elif key.isKeys(["Shift", "End"]):
+            self._pressSelEnd()
+        elif key.ckeys == ["Home"] or key.isKeys(["Ctrl", "Home"]) or key.isKeys(["Alt", "Home"]) :
             self._pressHome()
-        if key.ckeys == ["End"] or key.isKeys(["Ctrl", "End"]) or key.isKeys(["Alt", "End"]):
+        elif key.ckeys == ["End"] or key.isKeys(["Ctrl", "End"]) or key.isKeys(["Alt", "End"]):
             self._pressEnd()
-        if key.isKeys(["Shift", "Right"]):
+        elif key.isKeys(["Ctrl", "y"]) or key.isKeys(["Alt", "y"]) or key.isKeys(["Ctrl", "Ins"]):
+            self._copySelection()
+        elif key.isKeys(["Shift", "Right"]):
             self._pressSelRight()
-        if key.isKeys(["Shift", "Left"]):
+        elif key.isKeys(["Shift", "Left"]):
             self._pressSelLeft()
-        if key.isKeys(["Shift", "Up"]):
+        elif key.isKeys(["Shift", "Up"]):
             self._pressSelUp()
-        if key.isKeys(["Shift", "Down"]):
+        elif key.isKeys(["Shift", "Down"]):
             self._pressSelDown()
 
 
@@ -850,12 +857,20 @@ class CEditor(CEditorBase):
 
 
     def _pressChar(self, key):
-        lines       = self._lines.copy()
-        leftText    = lines[self._position.row][:self._position.col]
-        rightText   = lines[self._position.row][self._position.col:]
-        lines[self._position.row] = leftText + key.key + rightText
+        selectionInfo = self._removeSelection()
+        if selectionInfo is not None:
+            lines       = selectionInfo[0]
+            basePosition = selectionInfo[1]
+            self._selection = [None, None]
+        else:
+            lines       = self._lines.copy()
+            basePosition = self._position.clone()
 
-        newPos      = self._position.clone()
+        leftText    = lines[basePosition.row][:basePosition.col]
+        rightText   = lines[basePosition.row][basePosition.col:]
+        lines[basePosition.row] = leftText + key.key + rightText
+
+        newPos      = basePosition.clone()
         newPos.col += 1
 
         self._redrawWithScroll(None, lines, newPos, True, False, True)
@@ -863,18 +878,49 @@ class CEditor(CEditorBase):
 
 
     def _pressEnter(self):
-        lines                     = self._lines.copy()
-        leftText                  = lines[self._position.row][:self._position.col]
-        rightText                 = lines[self._position.row][self._position.col:]
-        lines[self._position.row] = leftText
-        lines.insert(self._position.row+1, rightText)
+        selectionInfo = self._removeSelection()
+        if selectionInfo is not None:
+            lines       = selectionInfo[0]
+            basePosition = selectionInfo[1]
+            self._selection = [None, None]
+        else:
+            lines                     = self._lines.copy()
+            basePosition              = self._position.clone()
 
-        newPos = self._position.clone()
+        leftText                  = lines[basePosition.row][:basePosition.col]
+        rightText                 = lines[basePosition.row][basePosition.col:]
+        lines[basePosition.row]   = leftText
+        lines.insert(basePosition.row+1, rightText)
+
+        newPos = basePosition.clone()
         newPos.row += 1
         newPos.col  = 0
 
         self._redrawWithScroll(None, lines, newPos, True, False, True)
         self._clearSel()
+
+
+    def _removeSelection(self):
+        if self._selection[0] is None:
+            return None
+
+        ls = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
+        rs = self._selection[1] if self._selection[0].less(self._selection[1]) else self._selection[0]
+
+        lines = self._lines.copy()
+        if len(lines[rs.row]) != rs.col:
+            rightRow = rs.row
+            resstr = lines[ls.row][:ls.col]
+            resstr += lines[rs.row][rs.col+1:]
+        else:
+            rightRow = rs.row + 1
+            resstr = lines[ls.row][:ls.col]
+            resstr +=  lines[rs.row+1]if rs.row+1 < len(lines) else ""
+        lines[ls.row] = resstr
+        if ls.row < rightRow:
+            del lines[ls.row+1:rightRow+1]
+
+        return [lines, ls.clone()]
 
 
     def _pressLeft(self, selectionHandle = True):
@@ -943,17 +989,28 @@ class CEditor(CEditorBase):
             self._clearSel()
 
 
-    def _pressHome(self):
+    def _pressHome(self, selectionHandle = True):
         self._redrawWithScroll(None, None, CEditor.Position(self._position.row, 0), True, False, True)
-        self._clearSel()
+
+        if selectionHandle:
+            self._clearSel()
 
 
-    def _pressEnd(self):
+    def _pressEnd(self, selectionHandle = True):
         self._redrawWithScroll(None, None, CEditor.Position(self._position.row, len(self._lines[self._position.row])), True, False, True)
-        self._clearSel()
+
+        if selectionHandle:
+            self._clearSel()
 
 
     def _pressBackspace(self):
+        if self._selection[0] is None:
+            self._pressBackspaceDefault()
+        else:
+            self._pressBackspaceSelection()
+
+
+    def _pressBackspaceDefault(self):
         if self._position.row == 0 and self._position.col == 0:
             return
         if self._position.col != 0:
@@ -974,34 +1031,16 @@ class CEditor(CEditorBase):
         self._clearSel()
 
 
+    def _pressBackspaceSelection(self):
+        self._pressDelSelection()
+
     def _pressDel(self):
         if self._selection[0] is None:
-            self._pressDelMove()
+            self._pressDelDefault()
         else:
-            ls = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
-            rs = self._selection[1] if self._selection[0].less(self._selection[1]) else self._selection[0]
+            self._pressDelSelection()
 
-            lines = self._lines.copy()
-            if len(lines[rs.row]) != rs.col:
-                rightRow = rs.row
-                resstr = lines[ls.row][:ls.col]
-                resstr += lines[rs.row][rs.col+1:]
-            else:
-                rightRow = rs.row + 1
-                resstr = lines[ls.row][:ls.col]
-                resstr +=  lines[rs.row+1]if rs.row+1 < len(lines) else ""
-            lines[ls.row] = resstr
-            if ls.row < rightRow:
-                del lines[ls.row+1:rightRow+1]
-
-            newPosition = self._selection[0]
-            self._selection = [None, None]
-
-            self._redrawWithScroll(None, lines, newPosition, True, False, True)
-
-
-
-    def _pressDelMove(self):
+    def _pressDelDefault(self):
         if self._position.row >= len(self._lines) - 1 and self._position.col >= len(self._lines[-1]):
             return
         if self._position.col != len(self._lines[self._position.row]):
@@ -1015,6 +1054,45 @@ class CEditor(CEditorBase):
             del lines[self._position.row+1]
 
         self._redrawWithScroll(None, lines, None, True, False, True)
+
+    def _pressDelSelection(self):
+        selectionInfo = self._removeSelection()
+        if selectionInfo is None:
+            return
+
+        lines       = selectionInfo[0]
+        newPosition = selectionInfo[1]
+        self._selection = [None, None]
+
+        self._redrawWithScroll(None, lines, newPosition, True, False, True)
+
+    def _copySelection(self):
+        text = self._selectedText()
+        if len(text) == 0:
+            self._clearSel()
+            return
+        pyperclip.copy(text)
+        self._clearSel()
+
+    def _selectedText(self):
+        if self._selection[0] is None:
+            return ""
+
+        ls = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
+        rs = self._selection[1] if self._selection[0].less(self._selection[1]) else self._selection[0]
+
+        if ls.equal(rs):
+            return ""
+
+        lines = []
+        for row in range(ls.row, rs.row + 1):
+            text  = self._lines[row]
+            start = ls.col if row == ls.row else 0
+            end   = rs.col+1 if row == rs.row else len(text)
+            lines.append(text[start:end])
+
+        return "\n".join(lines)
+
 
     def _canvSubrow(self, position, includeMultilinePrefix = False, includeAllPrefix = False):
         if position.row != 0:
@@ -1064,6 +1142,26 @@ class CEditor(CEditorBase):
         redrawPosition = self._selection[0] if self._selection[0].less(self._selection[1]) else self._selection[1]
 
         self._pressRight(False)
+
+        self._selection[1] = CEditor.Position(self._position.row, self._position.col)
+        self._redrawWithScroll(None, None, None, True, False, True)
+
+    def _pressSelHome(self):
+        if self._selection[0] is None:
+            self._selection[0] = CEditor.Position(self._position.row, self._position.col)
+            self._selection[1] = CEditor.Position(self._position.row, self._position.col)
+
+        self._pressHome(False)
+
+        self._selection[1] = CEditor.Position(self._position.row, self._position.col)
+        self._redrawWithScroll(None, None, None, True, False, True)
+
+    def _pressSelEnd(self):
+        if self._selection[0] is None:
+            self._selection[0] = CEditor.Position(self._position.row, self._position.col)
+            self._selection[1] = CEditor.Position(self._position.row, self._position.col)
+
+        self._pressEnd(False)
 
         self._selection[1] = CEditor.Position(self._position.row, self._position.col)
         self._redrawWithScroll(None, None, None, True, False, True)

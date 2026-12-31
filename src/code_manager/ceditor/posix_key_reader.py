@@ -58,7 +58,10 @@ class PosixKeyReader:
         if len(self._buffer) < curlen:
             return None
 
-        if len(self._esc) == 0 and ord(char) == 27:
+
+        if self._buffer == b"\x19":
+            return CEditorBase.Key("y", ["Ctrl"])
+        elif len(self._esc) == 0 and ord(char) == 27:
             self._esc += self._buffer
             self._buffer = b""
         elif (
@@ -147,6 +150,7 @@ class PosixKeyReader:
             b"1F":  "End",
             b"5~": "PgUp",
             b"6~": "PgDown",
+            b"2~": "Ins",
          }
 
         ccodes = {
