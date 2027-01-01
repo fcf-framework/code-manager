@@ -6,7 +6,7 @@
 
 # OLLAMA_NUM_PARALLEL=1
 
-VERSION="1.0.2"
+VERSION="1.0.3"
 
 import os
 import sys
