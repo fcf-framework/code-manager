@@ -37,7 +37,7 @@ pip install fcf-code-manager
 pip install .
 
 # Or manually — install the dependencies
-pip install requests tiktoken pyte
+pip install requests tiktoken pyte pyperclip
 ```
 
 **Requirements:** Python 3.8+, [Ollama](https://ollama.ai) or llama.cpp with an OpenAI-compatible API.
