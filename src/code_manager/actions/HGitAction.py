@@ -24,7 +24,7 @@ class GitAgent():
             scommand = " ".join(command)
             raise Exception( self._objects.output.format("Command (${{1}}$) failed: ${{2}}$", scommand, e) )
         return result
-    def getStagedContent(self, file, options):
+    def getStagedContent(self, file):
         result = ""
         command = ["git", "show", f":{file}"]
         try:
@@ -150,6 +150,8 @@ class HGitAction(Action):
             self._objects.output.print("")
             self._objects.output.print("There are no changes in the repository")
             self._noresponce = True
+            data["content"] = "There are no changes in the repository"
+            data["notag"] = True
             return False
         content = self._getVCSChangesForModel(vcs, vcsChangesResult, cashedOnly)
         if "--commit-name" in data["params"]:
@@ -198,7 +200,10 @@ class HGitAction(Action):
                                 newContent = newContent,
                                 )
             elif info["mode"][0] in ["?", "A"]:
-                currentFileContent = file_operations.readFile(self._objects.output, self._options, fileName)
+                if cachedOnly and hasattr(vcs, "getStagedContent"):
+                    currentFileContent = vcs.getStagedContent(fileName)
+                else:
+                    currentFileContent = file_operations.readFile(self._objects.output, self._options, fileName)
                 content += self._objects.output.namedFormat(
                                 "\n--- A new file has been created '${{fileName}}$' ---\n"+
                                 "\n"+
