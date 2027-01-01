@@ -11,9 +11,12 @@ class GitAgent():
     def isRepository(self, options):
         dir = file_operations.resolvePath(options, ".git")
         return os.path.exists(dir) and ( os.path.isdir(dir) or os.path.isfile(dir) )
-    def getFileDiff(self, file, options):
+    def getFileDiff(self, file, cachedOnly):
         result = ""
-        command = ["git", "diff", file]
+        if cachedOnly:
+            command = ["git", "diff", "--cached", file]
+        else:
+            command = ["git", "diff", "HEAD", file]
         try:
             procResult = subprocess.run(command, capture_output=True, text=True)
             result += procResult.stdout
@@ -76,7 +79,7 @@ class HGAgent():
     def isRepository(self, options):
         dir = file_operations.resolvePath(options, ".hg")
         return os.path.exists(dir)
-    def getFileDiff(self, file, options):
+    def getFileDiff(self, file, cachedOnly):
         result = ""
         command = ["hg", "diff", file]
         try:
@@ -176,11 +179,7 @@ class HGitAction(Action):
             fileName = info['file']
             if info["mode"][0] == "M":
                 vcsContent = vcs.getLastFileState(fileName, self._objects.handler.options)
-                if cachedOnly and hasattr(vcs, 'getStagedContent'):
-                    newContent = vcs.getStagedContent(fileName, self._objects.handler.options)
-                else:
-                    newContent = vcs.getFileDiff(fileName, self._objects.handler.options)
-
+                newContent = vcs.getFileDiff(fileName, cachedOnly)
                 content += self._objects.output.namedFormat(
                                 "\n--- Modified file '${{fileName}}$' ---\n"+
                                 "\n"+
@@ -190,7 +189,7 @@ class HGitAction(Action):
                                 "[[/file]]\n"+
                                 "\n"+
                                 "New content of the file '${{fileName}}$' (Diff):\n"+
-                                "[[file ${{fileName}}$]]\n"+
+                                "[[file ${{fileName}}$.diff]]\n"+
                                 "${{newContent}}$\n"+
                                 "[[/file]]\n"
                                 ,
