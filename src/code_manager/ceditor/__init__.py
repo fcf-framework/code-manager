@@ -66,8 +66,10 @@ class CEditor(CEditorBase):
         self._options               = CEditor.Options()
         self._writer                = KeyWriter(self._onOutput)
         self._actualWidth           = self._canvWidth()
+        self._actualHeight          = self._canvHeight()
         self._lastChangeWidthTime   = None
         self._lastChangeWidthValue  = None
+        self._lastChangeHeightValue = None
         self._selection             = [None, None]
         self._lastSelection         = [None, None]
         self._run                   = False
@@ -186,14 +188,16 @@ class CEditor(CEditorBase):
 
     def updateWidth(self):
         newWidth = self._canvWidth()
-        if newWidth == self._width():
+        newHeght = self._canvHeight()
+        if newWidth == self._width() and newHeght == self._canvHeight():
             return
 
         curTime = time.monotonic()
 
-        if self._lastChangeWidthTime is None or self._lastChangeWidthValue != newWidth:
+        if self._lastChangeWidthTime is None or self._lastChangeWidthValue != newWidth or self._lastChangeHeightValue != newHeght:
             self._lastChangeWidthTime = curTime
             self._lastChangeWidthValue = newWidth
+            self._lastChangeHeightValue = newHeght
             return
 
         if (curTime - self._lastChangeWidthTime) < 0.3:
@@ -201,11 +205,47 @@ class CEditor(CEditorBase):
 
         self._lastChangeWidthTime   = None
         self._lastChangeWidthValue  = None
+        self._lastChangeHeightValue = None
+
+        # Set new width so the redraw correctly calculates current line wraps
         self._actualWidth           = newWidth
 
-        #def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False):
+        # Move position to the beginning since some terminals shift the cursor on resize
+        self._writer.write("\r")
+        self._position.col = 0;
 
-        self._redrawWithScroll(None, None, None, True, False, True)
+        # If this is the first line, place the cursor on the first character after the prefix
+        if self._position.row == 0:
+            startPos     = CEditor.Position()
+            startPos.row = self._canvSubrow(self._position, True)
+            startPos.col = self._canvCol(self._position)
+            self._moveScreenPostion(startPos)
+
+        if self._scroll is not None:
+            # Save current state
+            lines    = self._lines.copy()
+            position = self._position
+            options  = self._options.clone()
+
+            # Fully clear the visible area
+            clearOptions = self._options.clone()
+            clearOptions.prefix = ""
+            self._redrawWithScroll(clearOptions, [""], CEditor.Position(), True, False, True, True)
+
+            self._writer.write("\n")
+            self._writer.write("            ^^^^^^^^  END SCROLL MODE  ^^^^^^^^")
+            self._writer.write("\n")
+
+            self._writer.clear()
+
+            self._scroll       = None
+            self._actualHeight = newHeght
+
+            self._redrawWithScroll(options, lines, position, True, True, True, True)
+        else:
+            self._actualHeight = newHeght
+            self._redrawWithScroll(None, None, None, True, False, True, True)
+
 
     def _update(self, options = None, lines = None, position = None, screenWidth = None, isStart = False, scroll = None, height = None):
         originPosition  = self._position.clone()
@@ -214,7 +254,7 @@ class CEditor(CEditorBase):
         originScroll    = self._scroll
         originSelection = copy.deepcopy(self._selection)
 
-        height          = height if height is not None else self._canvHeight()
+        height          = height if height is not None else self._height()
 
         fullLines            = originPrefix.split("\n")
         prefixPosition       = CEditor.Position(len(fullLines) - 1, len(fullLines[-1]))
@@ -347,6 +387,10 @@ class CEditor(CEditorBase):
     def _canvHeight(self):
         return int(os.get_terminal_size().lines)
 
+    def _height(self):
+        return self._actualHeight
+
+
     def _outputCol(self, position = None):
         if position is None:
             position = self._position;
@@ -363,7 +407,7 @@ class CEditor(CEditorBase):
     def _isHeightOverflow(self):
         position = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
         canvPosition = self.toCanvPosition(position, True)
-        return canvPosition.row >= self._canvHeight()
+        return canvPosition.row >= self._height()
 
     def _reset(self):
         self._stop     = False
@@ -698,9 +742,9 @@ class CEditor(CEditorBase):
             if self._prefix is not None:
                 self._editor._options.prefix = self._originPrefix
 
-    def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False):
+    def _redrawWithScroll(self, options, lines, newPosition, moveScroll, isStart, flush = False, forceRedraw = False, newWidth = None, newHeight = None):
         envSwitcher     = CEditor.EnvSwitcher(self, lines, options.prefix if options is not None else None)
-        height          = self._canvHeight()
+        height          = self._height()
 
         NEW_SCROLL      = 1
         SCROLL          = 2
@@ -776,7 +820,7 @@ class CEditor(CEditorBase):
             newEndPos               = CEditor.Position(len(self._lines)-1, len(self._lines[-1]))
             newFullEndCanvPosition  = self.toCanvPosition(newEndPos, True)
 
-            isOverflow   = newFullEndCanvPosition.row + 1 >= self._canvHeight()
+            isOverflow   = newFullEndCanvPosition.row + 1 >= self._height()
 
             if self._scroll is None and isOverflow:
                 mode = NEW_SCROLL
@@ -790,7 +834,7 @@ class CEditor(CEditorBase):
             self._setPosition(endPos)
 
             self._writer.write("\n")
-            self._writer.write("vvvvvvvv START SCROLL MODE vvvvvvvv")
+            self._writer.write("            vvvvvvvv START SCROLL MODE vvvvvvvv")
             self._writer.write("\n")
 
             newScrollInfo = calcNewScroll()
@@ -807,11 +851,14 @@ class CEditor(CEditorBase):
                                         )
                                    )
             isSelectionModify = not isSelectionNotModify
-            isUpdateMode = ( isStart or
-                             self._lines != lines or
-                             (options is not None and options.prefix != self._options.prefix) or
-                             self._scroll != newScrollInfo.scroll or
-                             isSelectionModify
+            isUpdateMode = (
+                               forceRedraw or
+                               ( isStart or
+                                 self._lines != lines or
+                                 (options is not None and options.prefix != self._options.prefix) or
+                                 self._scroll != newScrollInfo.scroll or
+                                 isSelectionModify
+                               )
                            )
             if isUpdateMode:
                 self._update(options, lines, newScrollInfo.position, None, isStart, newScrollInfo.scroll, height)
@@ -827,10 +874,13 @@ class CEditor(CEditorBase):
                                         )
                                    )
             isSelectionModify = not isSelectionNotModify
-            isUpdateMode = ( isStart or
-                             self._lines != lines or
-                             (options is not None and options.prefix != self._options.prefix) or
-                             isSelectionModify
+            isUpdateMode = (
+                               forceRedraw or
+                               ( isStart or
+                                 self._lines != lines or
+                                 (options is not None and options.prefix != self._options.prefix) or
+                                 isSelectionModify
+                               )
                            )
             if isUpdateMode:
                 self._update(options, lines, newPosition, None, isStart, None, height)
