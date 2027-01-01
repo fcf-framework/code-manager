@@ -231,6 +231,9 @@ class Options:
                                 "\n"+
                                 "Use only the necessary tags file, edit, shell in accordance with the rules of their application.\n"+
                                 "Always check that the opening and closing tags are correctly closed with the characters ']]'. Do not use a slash in opening tags (it is forbidden to write [[file name/]]). Output only the result of the tag work.\n"+
+                                "\n"+
+                                "5. To move text to the clipboard use the clipboard tag:\n"+
+                                "(Example:[[clipboard]]CONTENT[[/clipboard]])"
                                 ""
                 }
         }
